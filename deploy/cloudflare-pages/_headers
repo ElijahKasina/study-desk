@@ -1,0 +1,10 @@
+/sw.js
+  Service-Worker-Allowed: /
+  Cache-Control: no-cache
+
+/gd/sw.js
+  Service-Worker-Allowed: /gd/
+  Cache-Control: no-cache
+
+/*.wasm
+  Content-Type: application/wasm

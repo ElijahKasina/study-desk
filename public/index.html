@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English &amp; Math Learning</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --bg-elev: #13151a;
+      --bg-hover: #1b1e25;
+      --bg-active: #22262f;
+      --border: #232730;
+      --border-strong: #323846;
+      --text: #eceef2;
+      --text-2: #a0a7b5;
+      --text-3: #6c7382;
+      --accent: #e5e7eb;
+      --accent-ink: #0c0d10;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --err: #ef4444;
+      --radius: 7px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    button, input, select { font-family: inherit; }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ===== Top Application Bar ===== */
+    .hubbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 40px;
+      padding: 0 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .hub-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 6px 0 2px;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+      flex-shrink: 0;
+    }
+    .brand-mark svg { color: var(--text-2); }
+
+    .hub-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .hub-nav {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hub-nav::-webkit-scrollbar { display: none; }
+
+    .hub-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.1s, color 0.1s;
+    }
+    .hub-tab svg { width: 14px; height: 14px; stroke-width: 1.8; flex-shrink: 0; opacity: 0.78; }
+    .hub-tab:hover { background: var(--bg-hover); color: var(--text); }
+    .hub-tab.active {
+      background: var(--bg-active);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .hub-tab.active svg { opacity: 1; }
+
+    .hub-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Generic Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.1s, color 0.1s, border-color 0.1s;
+    }
+    .btn svg { width: 14px; height: 14px; stroke-width: 1.8; }
+    .btn:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border-strong); }
+    .btn.icon-only { width: 28px; padding: 0; }
+    .btn.ghost { background: transparent; border-color: transparent; }
+    .btn.ghost:hover { background: var(--bg-hover); border-color: transparent; color: var(--text); }
+    .btn.solid {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .btn.solid:hover { background: #ffffff; border-color: #ffffff; color: #000; }
+    .btn.on {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+    }
+
+    /* ===== Main Stage ===== */
+    .main-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .section {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .section.active { display: flex; }
+
+    /* ===== Browser Tab Strip ===== */
+    .tabbar {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 34px;
+      padding: 4px 8px 0;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .tabbar::-webkit-scrollbar { display: none; }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 110px;
+      max-width: 200px;
+      height: 29px;
+      padding: 0 8px 0 10px;
+      border-radius: 6px 6px 0 0;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      flex-shrink: 0;
+      transition: background 0.1s, color 0.1s;
+    }
+    .tab:hover { background: var(--bg-elev); color: var(--text-2); }
+    .tab.active {
+      background: var(--bg-elev);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .tab-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tab-close {
+      width: 16px;
+      height: 16px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-3);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .tab-close:hover { background: var(--bg-active); color: var(--text); }
+    .new-tab-btn {
+      width: 26px;
+      height: 26px;
+      margin-bottom: 2px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-3);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .new-tab-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+    /* ===== Browser Address Toolbar ===== */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 40px;
+      padding: 0 8px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .address-form {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 28px;
+      padding: 0 4px 0 10px;
+      margin-left: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      transition: border-color 0.1s;
+    }
+    .address-form:focus-within { border-color: var(--border-strong); }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex-shrink: 0;
+    }
+    .status-dot.ready { background: var(--ok); }
+    .status-dot.error { background: var(--err); }
+
+    .address-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 12.5px;
+      font-family: var(--mono);
+      outline: none;
+      min-width: 0;
+    }
+    .address-input::placeholder { color: var(--text-3); font-family: var(--font); }
+
+    .go-btn {
+      height: 20px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 4px;
+      background: var(--bg-active);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .go-btn:hover { background: var(--border-strong); }
+
+    /* ===== Browser Viewport & New Tab ===== */
+    .viewport {
+      position: relative;
+      flex: 1;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .frame-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+      display: none;
+    }
+    .frame-layer.active { display: block; }
+
+    .home-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      background-size: 24px 24px;
+      z-index: 5;
+      overflow-y: auto;
+    }
+    .home-screen.hidden { display: none; }
+
+    .home-inner {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      transform: translateY(-18px);
+    }
+
+    .clock-block {
+      text-align: center;
+      user-select: none;
+    }
+    .clock-time {
+      font-size: 52px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: var(--text);
+    }
+    .clock-date {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--text-3);
+    }
+
+    .hero-form {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 44px;
+      padding: 0 6px 0 14px;
+      gap: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      transition: border-color 0.12s;
+    }
+    .hero-form:focus-within { border-color: var(--border-strong); }
+    .hero-form svg { width: 16px; height: 16px; color: var(--text-3); flex-shrink: 0; }
+    .hero-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      min-width: 0;
+    }
+    .hero-input::placeholder { color: var(--text-3); }
+    .hero-submit {
+      height: 32px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .hero-submit:hover { background: #fff; }
+
+    .dial-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    @media (max-width: 520px) {
+      .dial-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .dial {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+    }
+    .dial:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .dial-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: var(--bg-active);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .dial-icon svg { width: 13px; height: 13px; stroke-width: 2; }
+    .dial span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .status-footer {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-3);
+      font-family: var(--mono);
+    }
+
+    /* ===== Embedded App Sections ===== */
+    .embed-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 38px;
+      padding: 0 12px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .embed-bar-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .embed-bar-title svg { width: 14px; height: 14px; color: var(--text-2); }
+    .embed-bar-actions { display: flex; align-items: center; gap: 6px; }
+    .embed-iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #000;
+    }
+
+    /* ===== Games Library ===== */
+    .games-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .games-search-wrap {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .games-search-wrap:focus-within { border-color: var(--border-strong); }
+    .games-search-wrap svg { width: 14px; height: 14px; color: var(--text-3); flex-shrink: 0; }
+    .games-search {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .games-search::placeholder { color: var(--text-3); }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .pill {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pill:hover { color: var(--text); }
+    .pill.active { background: var(--bg-active); color: var(--text); }
+
+    .games-grid-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .games-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .games-count {
+      font-size: 12px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+      gap: 12px;
+    }
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 0.12s, transform 0.12s;
+    }
+    .game-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .game-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #101217;
+      overflow: hidden;
+    }
+    .game-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s ease;
+    }
+    .game-card:hover .game-thumb { transform: scale(1.04); }
+    .game-thumb-svg {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      background: #151821;
+      color: var(--text-2);
+    }
+    .game-thumb-svg svg { width: 28px; height: 28px; stroke-width: 1.5; }
+    .game-meta {
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .game-name {
+      font-size: 12.5px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .game-tag {
+      font-size: 10px;
+      font-family: var(--mono);
+      color: var(--text-3);
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .game-player {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: #000;
+      display: none;
+      flex-direction: column;
+    }
+    .game-player.open { display: flex; }
+
+    /* ===== Settings Modal ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal h2 { font-size: 14.5px; font-weight: 600; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: var(--text-2); font-weight: 500; }
+    .field input, .field select {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .field input { font-family: var(--mono); }
+    .field input:focus, .field select:focus { border-color: var(--border-strong); }
+    .presets { display: flex; flex-wrap: wrap; gap: 5px; }
+    .preset-btn {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-2);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--border-strong); color: var(--text); }
+    .hint { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Application Bar -->
+    <header class="hubbar">
+      <div class="hub-left">
+        <div class="brand-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>StudyDesk</span>
+        </div>
+
+        <div class="hub-divider"></div>
+
+        <nav class="hub-nav">
+          <button class="hub-tab active" data-section="browser">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Browser
+          </button>
+          <button class="hub-tab" data-section="mc">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            Minecraft
+          </button>
+          <button class="hub-tab" data-section="gd">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Geometry Dash
+          </button>
+          <button class="hub-tab" data-section="games">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r=".8" fill="currentColor"/><circle cx="18" cy="13" r=".8" fill="currentColor"/></svg>
+            Games
+          </button>
+          <button class="hub-tab" data-section="ai">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Studio
+          </button>
+          <button class="hub-tab" data-section="chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Chat
+          </button>
+        </nav>
+      </div>
+
+      <div class="hub-right">
+        <button class="btn" id="blobBtn" title="Open in a blob: tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Blob
+        </button>
+        <button class="btn icon-only" id="settingsBtn" title="Network Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <!-- 1. BROWSER -->
+      <section class="section active" id="sec-browser">
+        <div class="tabbar" id="tabbar">
+          <button class="new-tab-btn" id="newTabBtn" title="New Tab">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn ghost icon-only" id="backBtn" title="Back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="btn ghost icon-only" id="fwdBtn" title="Forward">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button class="btn ghost icon-only" id="reloadBtn" title="Reload">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button class="btn ghost icon-only" id="homeBtn" title="New Tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          </button>
+
+          <form class="address-form" id="addressForm">
+            <span class="status-dot" id="statusDot" title="Starting..."></span>
+            <input
+              class="address-input"
+              id="addressInput"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Search or enter URL"
+            />
+            <button class="go-btn" type="submit">Go</button>
+          </form>
+        </div>
+
+        <div class="viewport" id="viewport">
+          <div class="home-screen" id="homeScreen">
+            <div class="home-inner">
+              <div class="clock-block">
+                <div class="clock-time" id="clockTime">12:00</div>
+                <div class="clock-date" id="clockDate"></div>
+              </div>
+
+              <form class="hero-form" id="heroForm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input
+                  class="hero-input"
+                  id="heroInput"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Search the web or enter an address..."
+                  autofocus
+                />
+                <button class="hero-submit" type="submit">Open</button>
+              </form>
+
+              <div class="dial-grid">
+                <button class="dial" data-url="https://www.google.com">
+                  <span class="dial-icon">G</span><span>Google</span>
+                </button>
+                <button class="dial" data-url="https://www.youtube.com">
+                  <span class="dial-icon">YT</span><span>YouTube</span>
+                </button>
+                <button class="dial" data-url="https://duckduckgo.com">
+                  <span class="dial-icon">D</span><span>DuckDuckGo</span>
+                </button>
+                <button class="dial" data-url="https://github.com">
+                  <span class="dial-icon">GH</span><span>GitHub</span>
+                </button>
+                <button class="dial" data-url="https://en.wikipedia.org">
+                  <span class="dial-icon">W</span><span>Wikipedia</span>
+                </button>
+                <button class="dial" data-jump="mc">
+                  <span class="dial-icon">MC</span><span>Minecraft</span>
+                </button>
+                <button class="dial" data-jump="gd">
+                  <span class="dial-icon">GD</span><span>Geometry Dash</span>
+                </button>
+                <button class="dial" data-jump="games">
+                  <span class="dial-icon">300</span><span>All Games</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="status-footer" id="statusFooter">
+              <span class="status-dot" id="footerDot"></span>
+              <span id="statusLabel">Connecting...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. MINECRAFT -->
+      <section class="section" id="sec-mc">
+        <div class="embed-bar">
+          <div class="embed-bar-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Chromium Client
+          </div>
+          <div class="embed-bar-actions">
+            <button class="btn" id="mcProxyToggle">Direct</button>
+            <button class="btn" id="mcReloadBtn">Reload</button>
+            <button class="btn solid" id="mcFullBtn">Fullscreen</button>
+          </div>
+        </div>
+        <iframe
+          class="embed-iframe"
+          id="mcFrame"
+          allow="fullscreen; pointer-lock; autoplay; clipboard-read; clipboard-write"
+          allowfullscreen
+        ></iframe>
+      </section>
+
+      <!-- 3. GEOMETRY DASH -->
+      <section class="section" id="sec-gd">
+        <div class="embed-bar">
+          <div class="embed-bar-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Geometry Dash
+          </div>
+          <div class="embed-bar-actions">
+            <button class="btn" id="gdReloadBtn">Reload</button>
+            <button class="btn solid" id="gdFullBtn">Fullscreen</button>
+          </div>
+        </div>
+        <iframe
+          class="embed-iframe"
+          id="gdFrame"
+          allow="fullscreen; autoplay; gamepad"
+          allowfullscreen
+        ></iframe>
+      </section>
+
+      <!-- 4. GAMES LIBRARY -->
+      <section class="section" id="sec-games">
+        <div class="games-header">
+          <div class="games-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              class="games-search"
+              id="gamesSearch"
+              type="text"
+              placeholder="Filter 300+ games..."
+            />
+          </div>
+
+          <div class="filter-pills" id="filterPills">
+            <button class="pill active" data-filter="all">All</button>
+            <button class="pill" data-filter="new">New</button>
+            <button class="pill" data-filter="gba">GBA</button>
+            <button class="pill" data-filter="flash">Flash</button>
+            <button class="pill" data-filter="multi">Multi</button>
+          </div>
+
+          <button class="btn" id="gamesProxyToggle" title="Route games through proxy if blocked">Proxy: Off</button>
+        </div>
+
+        <div class="games-grid-wrap">
+          <div class="games-meta-row">
+            <div class="games-count" id="gamesCount">Loading...</div>
+          </div>
+          <div class="games-grid" id="gamesGrid"></div>
+        </div>
+
+        <!-- Game Player Overlay -->
+        <div class="game-player" id="gamePlayer">
+          <div class="embed-bar">
+            <div class="embed-bar-title">
+              <button class="btn" id="closeGameBtn">Back</button>
+              <span id="playingTitle">Game</span>
+            </div>
+            <div class="embed-bar-actions">
+              <button class="btn" id="playerProxyBtn">Load via Proxy</button>
+              <button class="btn" id="playerReloadBtn">Reload</button>
+              <button class="btn solid" id="playerFullBtn">Fullscreen</button>
+            </div>
+          </div>
+          <iframe
+            class="embed-iframe"
+            id="gamePlayerFrame"
+            allow="fullscreen; autoplay; gamepad; pointer-lock"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </section>
+
+      <!-- 5. RELAYCODE STUDIO -->
+      <section class="section" id="sec-studio">
+        <iframe
+          class="embed-iframe"
+          id="studioFrame"
+          allow="fullscreen; microphone; camera; clipboard-read; clipboard-write"
+          allowfullscreen
+        ></iframe>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Network Settings</h2>
+        <button type="button" class="btn ghost icon-only" id="closeModalX">&times;</button>
+      </div>
+
+      <div class="field">
+        <label for="transportSelect">Transport</label>
+        <select id="transportSelect">
+          <option value="epoxy">Epoxy (Rust WASM)</option>
+          <option value="libcurl">Libcurl (HTTP/2)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="wispInput">Wisp Relay URL</label>
+        <input id="wispInput" type="text" placeholder="wss://wisp-server-production-904d33b2.up.railway.app/wisp/" />
+        <div class="presets">
+          <button type="button" class="preset-btn" data-wisp="wss://wisp-server-production-904d33b2.up.railway.app/wisp/">Railway (Default)</button>
+          <button type="button" class="preset-btn" data-wisp="wss://wisp.mercurywork.shop/">Mercury Public</button>
+          <button type="button" class="preset-btn" data-wisp="wss://anura.pro/">Anura Public</button>
+          <button type="button" class="preset-btn" data-wisp="ws://localhost:3000/wisp/">Local :3000</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="searchSelect">Search Engine</label>
+        <select id="searchSelect">
+          <option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option>
+          <option value="https://www.google.com/search?q=%s">Google</option>
+          <option value="https://search.brave.com/search?q=%s">Brave</option>
+        </select>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelSettingsBtn">Cancel</button>
+        <button type="button" class="btn solid" id="saveSettingsBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Scripts -->
+  <script src="/scramjet/scramjet.js"></script>
+  <script src="/controller/controller.api.js"></script>
+  <script src="/games/games.js"></script>
+
+  <script type="module">
+    const isLocal =
+      location.hostname === "localhost" ||
+      location.hostname === "127.0.0.1";
+    const defaultWisp = isLocal
+      ? `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/wisp/`
+      : "wss://wisp-server-production-904d33b2.up.railway.app/wisp/";
+
+    const MC_URL = "https://lasdas.surge.sh/";
+    const JETYEHS_ORIGIN = "https://jetyehs.github.io";
+    const STORAGE_KEY = "sj_proxy_settings_v2";
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return { transport: "epoxy", wispUrl: defaultWisp, searchEngine: "https://duckduckgo.com/?q=%s", ...JSON.parse(raw) };
+      } catch {}
+      return {
+        transport: "epoxy",
+        wispUrl: defaultWisp,
+        searchEngine: "https://duckduckgo.com/?q=%s",
+      };
+    }
+
+    let settings = loadSettings();
+    let controller = null;
+    let tabs = [];
+    let activeTabId = null;
+    let tabCounter = 0;
+
+    let activeHub = "browser";
+    let mcLoaded = false;
+    let mcUseProxy = false;
+    let mcScramFrame = null;
+    let gdLoaded = false;
+    let studioLoadedTab = null;
+
+    let gamesUseProxy = false;
+    let activeFilter = "all";
+    let currentGameUrl = null;
+    let gameScramFrame = null;
+
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clockTime").textContent = now.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      });
+      document.getElementById("clockDate").textContent = now.toLocaleDateString([], {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    // DOM refs
+    const tabbar = document.getElementById("tabbar");
+    const newTabBtn = document.getElementById("newTabBtn");
+    const viewport = document.getElementById("viewport");
+    const homeScreen = document.getElementById("homeScreen");
+    const statusDot = document.getElementById("statusDot");
+    const footerDot = document.getElementById("footerDot");
+    const statusLabel = document.getElementById("statusLabel");
+    const addressForm = document.getElementById("addressForm");
+    const addressInput = document.getElementById("addressInput");
+    const heroForm = document.getElementById("heroForm");
+    const heroInput = document.getElementById("heroInput");
+    const blobBtn = document.getElementById("blobBtn");
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("embed") === "1" || window.self !== window.top) {
+      blobBtn.style.display = "none";
+    }
+    if (params.get("solo") === "1") {
+      document.querySelector(".hubbar")?.style.setProperty("display", "none");
+    }
+
+    function setStatus(state, text) {
+      const cls = "status-dot " + (state || "");
+      statusDot.className = cls;
+      footerDot.className = cls;
+      statusDot.title = text;
+      statusLabel.textContent = text;
+    }
+
+    function resolveUrl(input) {
+      const val = (input || "").trim();
+      if (!val) return null;
+      if (/^https?:\/\//i.test(val)) return val;
+      if (!val.includes(" ") && val.includes(".") && !val.startsWith(".")) {
+        return "https://" + val;
+      }
+      return settings.searchEngine.replace("%s", encodeURIComponent(val));
+    }
+
+    async function createTransport(kind, wispUrl) {
+      if (kind === "libcurl") {
+        const mod = await import("/libcurl/index.js");
+        const LibcurlClient = mod.default || mod.LibcurlClient;
+        return new LibcurlClient({ wisp: wispUrl });
+      }
+      const mod = await import("/epoxy/index.js");
+      const EpoxyTransport = mod.default;
+      return new EpoxyTransport({ wisp: wispUrl });
+    }
+
+    async function getActiveServiceWorker() {
+      if (!("serviceWorker" in navigator)) {
+        throw new Error("Service Workers require HTTPS or localhost.");
+      }
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      if (reg.active) return reg.active;
+      const readyReg = await navigator.serviceWorker.ready;
+      if (readyReg.active) return readyReg.active;
+      throw new Error("Service Worker failed to activate.");
+    }
+
+    // ===== Hub Switching =====
+    const hubTabs = document.querySelectorAll(".hub-tab");
+    const sections = {
+      browser: document.getElementById("sec-browser"),
+      mc: document.getElementById("sec-mc"),
+      gd: document.getElementById("sec-gd"),
+      games: document.getElementById("sec-games"),
+      studio: document.getElementById("sec-studio"),
+    };
+
+    function switchHub(name) {
+      activeHub = name;
+      hubTabs.forEach((btn) => btn.classList.toggle("active", btn.dataset.section === name));
+      Object.values(sections).forEach((s) => s.classList.remove("active"));
+
+      if (name === "ai" || name === "chat") {
+        sections.studio.classList.add("active");
+        const desiredTab = name === "chat" ? "chat" : "ai";
+        const studioFrame = document.getElementById("studioFrame");
+        if (studioLoadedTab !== desiredTab) {
+          studioFrame.src = `/studio/index.html?tab=${desiredTab}`;
+          studioLoadedTab = desiredTab;
+        }
+        return;
+      }
+
+      sections[name]?.classList.add("active");
+
+      if (name === "mc" && !mcLoaded) {
+        loadMcFrame();
+      } else if (name === "gd" && !gdLoaded) {
+        document.getElementById("gdFrame").src = "/gd/index.html";
+        gdLoaded = true;
+      }
+    }
+
+    hubTabs.forEach((btn) => {
+      btn.addEventListener("click", () => switchHub(btn.dataset.section));
+    });
+
+    // ===== Minecraft =====
+    const mcFrame = document.getElementById("mcFrame");
+    const mcProxyToggle = document.getElementById("mcProxyToggle");
+
+    function loadMcFrame() {
+      mcLoaded = true;
+      if (mcUseProxy && controller) {
+        if (!mcScramFrame) mcScramFrame = controller.createFrame(mcFrame);
+        mcScramFrame.go(MC_URL);
+      } else {
+        mcFrame.src = MC_URL;
+      }
+    }
+
+    mcProxyToggle.addEventListener("click", () => {
+      mcUseProxy = !mcUseProxy;
+      mcProxyToggle.textContent = mcUseProxy ? "Proxy: On" : "Direct";
+      mcProxyToggle.classList.toggle("on", mcUseProxy);
+      loadMcFrame();
+    });
+    document.getElementById("mcReloadBtn").addEventListener("click", () => loadMcFrame());
+    document.getElementById("mcFullBtn").addEventListener("click", () => mcFrame.requestFullscreen?.());
+
+    // ===== Geometry Dash =====
+    const gdFrame = document.getElementById("gdFrame");
+    document.getElementById("gdReloadBtn").addEventListener("click", () => { gdFrame.src = "/gd/index.html"; });
+    document.getElementById("gdFullBtn").addEventListener("click", () => gdFrame.requestFullscreen?.());
+
+    // ===== Games Library =====
+    const gamesGrid = document.getElementById("gamesGrid");
+    const gamesCount = document.getElementById("gamesCount");
+    const gamesSearch = document.getElementById("gamesSearch");
+    const gamesProxyToggle = document.getElementById("gamesProxyToggle");
+    const gamePlayer = document.getElementById("gamePlayer");
+    const gamePlayerFrame = document.getElementById("gamePlayerFrame");
+    const playingTitle = document.getElementById("playingTitle");
+
+    function resolveJetYehsUrl(link) {
+      if (!link) return null;
+      if (/^https?:\/\//i.test(link)) return link;
+      try {
+        const u = new URL(link, JETYEHS_ORIGIN);
+        const src = u.searchParams.get("src");
+        if (src) {
+          if (/^https?:\/\//i.test(src)) return src;
+          return JETYEHS_ORIGIN + (src.startsWith("/") ? src : "/" + src);
+        }
+        return u.href;
+      } catch {
+        return JETYEHS_ORIGIN + (link.startsWith("/") ? link : "/" + link);
+      }
+    }
+
+    const cubeSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`;
+    const playSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+
+    const rawJetGames = typeof games !== "undefined" && Array.isArray(games) ? games : [];
+    const catalog = [
+      {
+        name: "Chromium Client (MC)",
+        svg: cubeSvg,
+        tag: "MC",
+        classes: "all new multi",
+        action: () => switchHub("mc"),
+      },
+      {
+        name: "Geometry Dash",
+        svg: playSvg,
+        tag: "WEB",
+        classes: "all new",
+        action: () => switchHub("gd"),
+      },
+      ...rawJetGames.map((g) => ({
+        name: g.name || "Untitled",
+        img: g.img ? (g.img.startsWith("http") ? g.img : `${JETYEHS_ORIGIN}/${g.img.replace(/^\/+/, "")}`) : "",
+        url: resolveJetYehsUrl(g.link),
+        classes: (g.classes || "all").toLowerCase(),
+        tag: (g.classes || "").replace(/\ball\b/gi, "").trim().split(/\s+/)[0]?.toUpperCase() || "WEB",
+      })),
+    ];
+
+    function openGame(item, forceProxy = null) {
+      if (item.action) { item.action(); return; }
+      if (!item.url) return;
+      const useProxy = forceProxy !== null ? forceProxy : gamesUseProxy;
+      currentGameUrl = item.url;
+      playingTitle.textContent = item.name;
+      gamePlayer.classList.add("open");
+
+      if (useProxy && controller) {
+        if (!gameScramFrame) gameScramFrame = controller.createFrame(gamePlayerFrame);
+        gameScramFrame.go(item.url);
+      } else {
+        gamePlayerFrame.src = item.url;
+      }
+    }
+
+    function renderGames() {
+      const q = gamesSearch.value.trim().toLowerCase();
+      const filtered = catalog.filter((g) => {
+        const matchFilter = activeFilter === "all" || g.classes.includes(activeFilter);
+        const matchQuery = !q || g.name.toLowerCase().includes(q);
+        return matchFilter && matchQuery;
+      });
+
+      gamesCount.textContent = `${filtered.length} titles`;
+      const frag = document.createDocumentFragment();
+      for (const item of filtered) {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "game-card";
+
+        const wrap = document.createElement("div");
+        wrap.className = "game-thumb-wrap";
+        if (item.img) {
+          const img = document.createElement("img");
+          img.className = "game-thumb";
+          img.loading = "lazy";
+          img.src = item.img;
+          img.alt = item.name;
+          img.onerror = () => { img.src = `${JETYEHS_ORIGIN}/assets/place-holder.jpg`; };
+          wrap.appendChild(img);
+        } else {
+          const ph = document.createElement("div");
+          ph.className = "game-thumb-svg";
+          ph.innerHTML = item.svg || playSvg;
+          wrap.appendChild(ph);
+        }
+        card.appendChild(wrap);
+
+        const meta = document.createElement("div");
+        meta.className = "game-meta";
+        const nm = document.createElement("div");
+        nm.className = "game-name";
+        nm.textContent = item.name;
+        const tg = document.createElement("div");
+        tg.className = "game-tag";
+        tg.textContent = item.tag;
+        meta.append(nm, tg);
+        card.appendChild(meta);
+
+        card.addEventListener("click", () => openGame(item));
+        frag.appendChild(card);
+      }
+      gamesGrid.innerHTML = "";
+      gamesGrid.appendChild(frag);
+    }
+
+    gamesSearch.addEventListener("input", renderGames);
+    document.querySelectorAll("#filterPills .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#filterPills .pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        activeFilter = pill.dataset.filter;
+        renderGames();
+      });
+    });
+
+    gamesProxyToggle.addEventListener("click", () => {
+      gamesUseProxy = !gamesUseProxy;
+      gamesProxyToggle.textContent = gamesUseProxy ? "Proxy: On" : "Proxy: Off";
+      gamesProxyToggle.classList.toggle("on", gamesUseProxy);
+    });
+
+    document.getElementById("closeGameBtn").addEventListener("click", () => {
+      gamePlayer.classList.remove("open");
+      gamePlayerFrame.src = "about:blank";
+      currentGameUrl = null;
+    });
+    document.getElementById("playerReloadBtn").addEventListener("click", () => {
+      if (!currentGameUrl) return;
+      if (gamesUseProxy && controller && gameScramFrame) gameScramFrame.go(currentGameUrl);
+      else gamePlayerFrame.src = currentGameUrl;
+    });
+    document.getElementById("playerProxyBtn").addEventListener("click", () => {
+      if (!currentGameUrl || !controller) return;
+      if (!gameScramFrame) gameScramFrame = controller.createFrame(gamePlayerFrame);
+      gameScramFrame.go(currentGameUrl);
+    });
+    document.getElementById("playerFullBtn").addEventListener("click", () => gamePlayerFrame.requestFullscreen?.());
+
+    renderGames();
+
+    // ===== Browser Tabs =====
+    function decodeFrameUrl(tab) {
+      try {
+        const path = tab.iframe.contentWindow?.location?.pathname;
+        if (path && path.startsWith(tab.frame.prefix)) {
+          const encoded = path.slice(tab.frame.prefix.length);
+          const decoded = $scramjetController.config.codec.decode(encoded);
+          if (decoded && /^https?:\/\//i.test(decoded)) return decoded;
+        }
+      } catch {}
+      return tab.url;
+    }
+
+    function renderTabs() {
+      tabbar.querySelectorAll(".tab").forEach((el) => el.remove());
+      for (const tab of tabs) {
+        const el = document.createElement("div");
+        el.className = "tab" + (tab.id === activeTabId ? " active" : "");
+        const title = document.createElement("span");
+        title.className = "tab-title";
+        title.textContent = tab.title || "New Tab";
+        const close = document.createElement("button");
+        close.className = "tab-close";
+        close.innerHTML = "&times;";
+        close.title = "Close Tab";
+        close.addEventListener("click", (e) => { e.stopPropagation(); closeTab(tab.id); });
+        el.append(title, close);
+        el.addEventListener("click", () => selectTab(tab.id));
+        tabbar.insertBefore(el, newTabBtn);
+      }
+    }
+
+    function selectTab(id) {
+      activeTabId = id;
+      const tab = tabs.find((t) => t.id === id);
+      tabs.forEach((t) => t.iframe.classList.toggle("active", t.id === id && Boolean(t.url)));
+      if (!tab || !tab.url) {
+        homeScreen.classList.remove("hidden");
+        addressInput.value = "";
+      } else {
+        homeScreen.classList.add("hidden");
+        addressInput.value = tab.url;
+      }
+      renderTabs();
+    }
+
+    function createTab(initialUrl = null) {
+      const id = ++tabCounter;
+      const iframe = document.createElement("iframe");
+      iframe.className = "frame-layer";
+      iframe.setAttribute("allow", "fullscreen; autoplay; clipboard-read; clipboard-write");
+      viewport.appendChild(iframe);
+
+      const frame = controller ? controller.createFrame(iframe) : null;
+      const tab = { id, title: "New Tab", url: "", iframe, frame };
+
+      iframe.addEventListener("load", () => {
+        if (!tab.url || !tab.frame) return;
+        const currentUrl = decodeFrameUrl(tab);
+        tab.url = currentUrl;
+        try {
+          const docTitle = iframe.contentDocument?.title;
+          tab.title = docTitle || new URL(currentUrl).hostname;
+        } catch {
+          try { tab.title = new URL(currentUrl).hostname; } catch {}
+        }
+        if (tab.id === activeTabId && document.activeElement !== addressInput) {
+          addressInput.value = tab.url;
+        }
+        renderTabs();
+      });
+
+      tabs.push(tab);
+      selectTab(id);
+      if (initialUrl) navigateTab(tab, initialUrl);
+      return tab;
+    }
+
+    function closeTab(id) {
+      const idx = tabs.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      const [removed] = tabs.splice(idx, 1);
+      removed.iframe.remove();
+      if (tabs.length === 0) createTab();
+      else if (activeTabId === id) selectTab(tabs[Math.max(0, idx - 1)].id);
+      else renderTabs();
+    }
+
+    function getActiveTab() {
+      return tabs.find((t) => t.id === activeTabId) || createTab();
+    }
+
+    function navigateTab(tab, rawInput) {
+      if (!controller) {
+        setStatus("error", "Connecting...");
+        return;
+      }
+      const target = resolveUrl(rawInput);
+      if (!target) return;
+      if (!tab.frame) tab.frame = controller.createFrame(tab.iframe);
+      tab.url = target;
+      try { tab.title = new URL(target).hostname; } catch { tab.title = target; }
+      homeScreen.classList.add("hidden");
+      tab.iframe.classList.add("active");
+      addressInput.value = target;
+      renderTabs();
+      tab.frame.go(target);
+    }
+
+    addressForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      navigateTab(getActiveTab(), addressInput.value);
+    });
+
+    heroForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      navigateTab(getActiveTab(), heroInput.value);
+      heroInput.value = "";
+    });
+
+    document.querySelectorAll(".dial").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.jump) switchHub(btn.dataset.jump);
+        else if (btn.dataset.url) navigateTab(getActiveTab(), btn.dataset.url);
+      });
+    });
+
+    newTabBtn.addEventListener("click", () => createTab());
+    document.getElementById("backBtn").addEventListener("click", () => getActiveTab().frame?.back());
+    document.getElementById("fwdBtn").addEventListener("click", () => getActiveTab().frame?.forward());
+    document.getElementById("reloadBtn").addEventListener("click", () => getActiveTab().frame?.reload());
+    document.getElementById("homeBtn").addEventListener("click", () => {
+      const tab = getActiveTab();
+      tab.url = "";
+      tab.title = "New Tab";
+      tab.iframe.src = "about:blank";
+      selectTab(tab.id);
+    });
+
+    // Blob Launcher
+    blobBtn.addEventListener("click", () => {
+      const targetSrc = new URL(location.origin + "/");
+      targetSrc.searchParams.set("embed", "1");
+      if (activeHub !== "browser") targetSrc.searchParams.set("section", activeHub);
+      const active = getActiveTab();
+      if (activeHub === "browser" && active?.url) targetSrc.searchParams.set("url", active.url);
+
+      const safeSrc = JSON.stringify(targetSrc.href).replace(/</g, "\\u003c");
+      const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>English &amp; Math Learning</title>
+  <style>html,body,iframe{margin:0;padding:0;width:100vw;height:100vh;border:none;overflow:hidden;background:#0c0d10;}</style>
+</head>
+<body>
+  <iframe id="f" allowfullscreen allow="fullscreen; autoplay; pointer-lock; gamepad; microphone; camera; clipboard-read; clipboard-write"></iframe>
+  <script>document.getElementById("f").src = ${safeSrc};<\/script>
+</body>
+</html>`;
+      const blob = new Blob([html], { type: "text/html" });
+      window.open(URL.createObjectURL(blob), "_blank");
+    });
+
+    // Settings Modal
+    const settingsModal = document.getElementById("settingsModal");
+    const transportSelect = document.getElementById("transportSelect");
+    const wispInput = document.getElementById("wispInput");
+    const searchSelect = document.getElementById("searchSelect");
+
+    const closeSettings = () => settingsModal.classList.remove("open");
+    document.getElementById("settingsBtn").addEventListener("click", () => {
+      transportSelect.value = settings.transport;
+      wispInput.value = settings.wispUrl;
+      searchSelect.value = settings.searchEngine;
+      settingsModal.classList.add("open");
+    });
+    document.getElementById("cancelSettingsBtn").addEventListener("click", closeSettings);
+    document.getElementById("closeModalX").addEventListener("click", closeSettings);
+    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) closeSettings(); });
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => { wispInput.value = btn.dataset.wisp; });
+    });
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+      settings = {
+        transport: transportSelect.value,
+        wispUrl: wispInput.value.trim() || defaultWisp,
+        searchEngine: searchSelect.value,
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch {}
+      closeSettings();
+
+      if (controller) {
+        try {
+          setStatus("", "Reconnecting...");
+          const transport = await createTransport(settings.transport, settings.wispUrl);
+          controller.setTransport(transport);
+          setStatus("ready", "Connected");
+        } catch (err) {
+          console.error(err);
+          setStatus("error", err.message);
+        }
+      }
+    });
+
+    // Boot
+    async function init() {
+      createTab();
+      const initialSection = params.get("section");
+      if (initialSection && ["browser", "mc", "gd", "games", "ai", "chat"].includes(initialSection)) {
+        switchHub(initialSection);
+      }
+
+      try {
+        setStatus("", "Connecting...");
+        const sw = await getActiveServiceWorker();
+        const transport = await createTransport(settings.transport, settings.wispUrl);
+        controller = new $scramjetController.Controller({ serviceworker: sw, transport });
+        await controller.wait();
+        setStatus("ready", "Connected");
+
+        const initialUrl = params.get("url");
+        if (initialUrl) navigateTab(getActiveTab(), initialUrl);
+      } catch (err) {
+        console.error("Init failed:", err);
+        setStatus("error", err.message);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
