@@ -1,0 +1,6 @@
+[server]
+bind = ["tcp", "0.0.0.0:8080"]
+tcp_nodelay = true
+use_real_ip_headers = true
+non_ws_response = "epoxy-server OK"
+runtime = "multithread"
