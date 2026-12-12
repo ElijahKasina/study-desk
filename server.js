@@ -66,6 +66,57 @@ app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) 
   }
 });
 
+// Geometry Dash online levels / songs relay (/gd-proxy?url=...)
+app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, res) => {
+  try {
+    const rawTarget = req.query.url;
+    if (!rawTarget || typeof rawTarget !== "string" || !/^https?:\/\//i.test(rawTarget)) {
+      return res.status(400).send("Missing or invalid url parameter");
+    }
+
+    const parsed = new URL(rawTarget);
+    const isBoomlings = /(^|\.)boomlings\.com$/i.test(parsed.hostname);
+    const headers = {};
+    if (req.headers["content-type"]) {
+      headers["Content-Type"] = req.headers["content-type"];
+    }
+    if (req.headers.range) {
+      headers["Range"] = req.headers.range;
+    }
+    // Boomlings blocks non-empty User-Agents on database endpoints
+    headers["User-Agent"] = isBoomlings
+      ? ""
+      : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
+
+    const fetchOpts = {
+      method: req.method,
+      headers,
+      redirect: "follow",
+    };
+    if (req.method !== "GET" && req.method !== "HEAD" && req.body && req.body.length > 0) {
+      fetchOpts.body = req.body;
+    }
+
+    const upstream = await fetch(rawTarget, fetchOpts);
+    res.status(upstream.status);
+    for (const h of ["content-type", "content-length", "content-range", "accept-ranges"]) {
+      const v = upstream.headers.get(h);
+      if (v) res.setHeader(h, v);
+    }
+
+    if (upstream.body) {
+      Readable.fromWeb(upstream.body).pipe(res);
+    } else {
+      res.end();
+    }
+  } catch (err) {
+    console.error("GD proxy error:", err);
+    if (!res.headersSent) {
+      res.status(502).send("GD proxy error: " + err.message);
+    }
+  }
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/health", (req, res) => {
