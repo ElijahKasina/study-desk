@@ -26,7 +26,7 @@ function deployOne(domain) {
 
 async function main() {
   const results = [];
-  const concurrency = 4;
+  const concurrency = 2;
   let idx = 0;
 
   async function worker() {

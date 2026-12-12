@@ -1000,11 +1000,11 @@
 
       <div class="field">
         <label for="wispInput">Wisp Relay URL</label>
-        <input id="wispInput" type="text" placeholder="wss://wisp-server-production-904d33b2.up.railway.app/wisp/" />
+        <input id="wispInput" type="text" placeholder="wss://rust-wisp-production.up.railway.app/" />
         <div class="presets">
-          <button type="button" class="preset-btn" data-wisp="wss://wisp-server-production-904d33b2.up.railway.app/wisp/">Railway (Default)</button>
+          <button type="button" class="preset-btn" data-wisp="wss://rust-wisp-production.up.railway.app/">Rust Wisp (Fastest)</button>
+          <button type="button" class="preset-btn" data-wisp="wss://wisp-server-production-904d33b2.up.railway.app/wisp/">Node Wisp (Backup)</button>
           <button type="button" class="preset-btn" data-wisp="wss://wisp.mercurywork.shop/">Mercury Public</button>
-          <button type="button" class="preset-btn" data-wisp="wss://anura.pro/">Anura Public</button>
           <button type="button" class="preset-btn" data-wisp="ws://localhost:3000/wisp/">Local :3000</button>
         </div>
       </div>
@@ -1036,11 +1036,11 @@
       location.hostname === "127.0.0.1";
     const defaultWisp = isLocal
       ? `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/wisp/`
-      : "wss://wisp-server-production-904d33b2.up.railway.app/wisp/";
+      : "wss://rust-wisp-production.up.railway.app/";
 
     const MC_URL = "https://lasdas.surge.sh/";
     const JETYEHS_ORIGIN = "https://jetyehs.github.io";
-    const STORAGE_KEY = "sj_proxy_settings_v2";
+    const STORAGE_KEY = "sj_proxy_settings_v3";
 
     function loadSettings() {
       try {
