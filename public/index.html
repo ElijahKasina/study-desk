@@ -661,6 +661,66 @@
     }
     .game-player.open { display: flex; }
 
+    /* ===== Links Directory ===== */
+    .links-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .links-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 8px;
+      max-width: 1200px;
+    }
+    @media (max-width: 480px) {
+      .links-list { grid-template-columns: 1fr; }
+    }
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      transition: border-color 0.1s;
+    }
+    .link-row:hover { border-color: var(--border-strong); }
+    .link-row.current { border-color: rgba(34, 197, 94, 0.45); }
+    .link-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .link-idx {
+      width: 22px;
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--text-3);
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .link-url {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .link-url:hover { text-decoration: underline; }
+    .link-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
     /* ===== Settings Modal ===== */
     .modal-backdrop {
       position: fixed;
@@ -766,6 +826,10 @@
           <button class="hub-tab" data-section="chat">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             Chat
+          </button>
+          <button class="hub-tab" data-section="links">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Links
           </button>
         </nav>
       </div>
@@ -979,6 +1043,35 @@
           allowfullscreen
         ></iframe>
       </section>
+
+      <!-- 6. MIRROR LINKS -->
+      <section class="section" id="sec-links">
+        <div class="games-header">
+          <div class="games-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="games-search" id="linksSearch" type="text" placeholder="Filter mirror domains..." />
+          </div>
+
+          <div class="filter-pills" id="linksPills">
+            <button class="pill active" data-cat="site">Whole Site</button>
+            <button class="pill" data-cat="browser">Proxy</button>
+            <button class="pill" data-cat="gd">GD</button>
+            <button class="pill" data-cat="mc">MC</button>
+            <button class="pill" data-cat="games">Games</button>
+            <button class="pill" data-cat="ai">AI</button>
+            <button class="pill" data-cat="chat">Chat</button>
+          </div>
+
+          <button class="btn" id="copyAllLinksBtn">Copy All 25</button>
+        </div>
+
+        <div class="links-wrap">
+          <div class="games-meta-row">
+            <div class="games-count" id="linksCount">25 mirrors</div>
+          </div>
+          <div class="links-list" id="linksList"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1159,6 +1252,7 @@
       gd: document.getElementById("sec-gd"),
       games: document.getElementById("sec-games"),
       studio: document.getElementById("sec-studio"),
+      links: document.getElementById("sec-links"),
     };
 
     function switchHub(name) {
@@ -1374,6 +1468,127 @@
 
     renderGames();
 
+    // ===== Mirror Links Directory =====
+    const MIRROR_DOMAINS = [
+      "englishmathlearn.surge.sh",
+      "calculus-lab-436.surge.sh",
+      "geometry-hub-435.surge.sh",
+      "algebra-guide-434.surge.sh",
+      "biology-prep-437.surge.sh",
+      "physics-helper-439.surge.sh",
+      "grammar-portal-440.surge.sh",
+      "chemistry-sheet-438.surge.sh",
+      "writing-desk-441.surge.sh",
+      "history-vault-442.surge.sh",
+      "spanish-center-444.surge.sh",
+      "civics-room-443.surge.sh",
+      "reading-board-445.surge.sh",
+      "english-drills-447.surge.sh",
+      "science-check-446.surge.sh",
+      "decimal-cards-448.surge.sh",
+      "fraction-atlas-449.surge.sh",
+      "vocab-index-450.surge.sh",
+      "essay-pack-451.surge.sh",
+      "quiz-kit-452.surge.sh",
+      "study-zone-453.surge.sh",
+      "notes-core-454.surge.sh",
+      "review-base-455.surge.sh",
+      "lesson-spark-456.surge.sh",
+      "tutor-path-457.surge.sh",
+    ];
+    const LINK_SUFFIXES = {
+      site: "/",
+      browser: "/?section=browser&solo=1",
+      gd: "/gd/",
+      mc: "/?section=mc&solo=1",
+      games: "/?section=games&solo=1",
+      ai: "/studio/?tab=ai",
+      chat: "/studio/?tab=chat",
+    };
+
+    let activeLinkCat = "site";
+    const linksList = document.getElementById("linksList");
+    const linksCount = document.getElementById("linksCount");
+    const linksSearch = document.getElementById("linksSearch");
+    const copyAllLinksBtn = document.getElementById("copyAllLinksBtn");
+
+    function getFilteredLinks() {
+      const q = linksSearch.value.trim().toLowerCase();
+      const suffix = LINK_SUFFIXES[activeLinkCat] || "/";
+      return MIRROR_DOMAINS
+        .filter((d) => !q || d.toLowerCase().includes(q))
+        .map((d) => ({ domain: d, url: `https://${d}${suffix}` }));
+    }
+
+    function renderLinks() {
+      const items = getFilteredLinks();
+      linksCount.textContent = `${items.length} links (${MIRROR_DOMAINS.length * Object.keys(LINK_SUFFIXES).length} total across all sections)`;
+      const frag = document.createDocumentFragment();
+      items.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "link-row" + (item.domain === location.hostname ? " current" : "");
+
+        const info = document.createElement("div");
+        info.className = "link-info";
+        const num = document.createElement("span");
+        num.className = "link-idx";
+        num.textContent = String(idx + 1).padStart(2, "0");
+        const a = document.createElement("a");
+        a.className = "link-url";
+        a.href = item.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = item.url.replace(/^https:\/\//, "");
+        info.append(num, a);
+
+        const acts = document.createElement("div");
+        acts.className = "link-actions";
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(item.url);
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
+          } catch {}
+        });
+        const openBtn = document.createElement("a");
+        openBtn.className = "btn";
+        openBtn.href = item.url;
+        openBtn.target = "_blank";
+        openBtn.rel = "noopener noreferrer";
+        openBtn.style.textDecoration = "none";
+        openBtn.textContent = "Open";
+        acts.append(copyBtn, openBtn);
+
+        row.append(info, acts);
+        frag.appendChild(row);
+      });
+      linksList.innerHTML = "";
+      linksList.appendChild(frag);
+    }
+
+    linksSearch.addEventListener("input", renderLinks);
+    document.querySelectorAll("#linksPills .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#linksPills .pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        activeLinkCat = pill.dataset.cat;
+        renderLinks();
+      });
+    });
+    copyAllLinksBtn.addEventListener("click", async () => {
+      const text = getFilteredLinks().map((x) => x.url).join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        copyAllLinksBtn.textContent = "Copied All";
+        setTimeout(() => { copyAllLinksBtn.textContent = "Copy All 25"; }, 1500);
+      } catch {}
+    });
+    renderLinks();
+
     // ===== Browser Tabs =====
     function decodeFrameUrl(tab) {
       try {
@@ -1585,7 +1800,7 @@
     async function init() {
       createTab();
       const initialSection = params.get("section");
-      if (initialSection && ["browser", "mc", "gd", "games", "ai", "chat"].includes(initialSection)) {
+      if (initialSection && ["browser", "mc", "gd", "games", "ai", "chat", "links"].includes(initialSection)) {
         switchHub(initialSection);
       }
 
