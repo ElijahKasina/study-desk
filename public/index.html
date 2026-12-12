@@ -1049,25 +1049,15 @@
         <div class="games-header">
           <div class="games-search-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input class="games-search" id="linksSearch" type="text" placeholder="Filter mirror domains..." />
+            <input class="games-search" id="linksSearch" type="text" placeholder="Filter 175 mirror domains..." />
           </div>
 
-          <div class="filter-pills" id="linksPills">
-            <button class="pill active" data-cat="site">Whole Site</button>
-            <button class="pill" data-cat="browser">Proxy</button>
-            <button class="pill" data-cat="gd">GD</button>
-            <button class="pill" data-cat="mc">MC</button>
-            <button class="pill" data-cat="games">Games</button>
-            <button class="pill" data-cat="ai">AI</button>
-            <button class="pill" data-cat="chat">Chat</button>
-          </div>
-
-          <button class="btn" id="copyAllLinksBtn">Copy All 25</button>
+          <button class="btn" id="copyAllLinksBtn">Copy All 175</button>
         </div>
 
         <div class="links-wrap">
           <div class="games-meta-row">
-            <div class="games-count" id="linksCount">25 mirrors</div>
+            <div class="games-count" id="linksCount">Loading mirrors...</div>
           </div>
           <div class="links-list" id="linksList"></div>
         </div>
@@ -1468,45 +1458,8 @@
 
     renderGames();
 
-    // ===== Mirror Links Directory =====
-    const MIRROR_DOMAINS = [
-      "englishmathlearn.surge.sh",
-      "calculus-lab-436.surge.sh",
-      "geometry-hub-435.surge.sh",
-      "algebra-guide-434.surge.sh",
-      "biology-prep-437.surge.sh",
-      "physics-helper-439.surge.sh",
-      "grammar-portal-440.surge.sh",
-      "chemistry-sheet-438.surge.sh",
-      "writing-desk-441.surge.sh",
-      "history-vault-442.surge.sh",
-      "spanish-center-444.surge.sh",
-      "civics-room-443.surge.sh",
-      "reading-board-445.surge.sh",
-      "english-drills-447.surge.sh",
-      "science-check-446.surge.sh",
-      "decimal-cards-448.surge.sh",
-      "fraction-atlas-449.surge.sh",
-      "vocab-index-450.surge.sh",
-      "essay-pack-451.surge.sh",
-      "quiz-kit-452.surge.sh",
-      "study-zone-453.surge.sh",
-      "notes-core-454.surge.sh",
-      "review-base-455.surge.sh",
-      "lesson-spark-456.surge.sh",
-      "tutor-path-457.surge.sh",
-    ];
-    const LINK_SUFFIXES = {
-      site: "/",
-      browser: "/?section=browser&solo=1",
-      gd: "/gd/",
-      mc: "/?section=mc&solo=1",
-      games: "/?section=games&solo=1",
-      ai: "/studio/?tab=ai",
-      chat: "/studio/?tab=chat",
-    };
-
-    let activeLinkCat = "site";
+    // ===== Mirror Links Directory (175 Full-Site Mirrors) =====
+    let MIRROR_DOMAINS = [];
     const linksList = document.getElementById("linksList");
     const linksCount = document.getElementById("linksCount");
     const linksSearch = document.getElementById("linksSearch");
@@ -1514,15 +1467,14 @@
 
     function getFilteredLinks() {
       const q = linksSearch.value.trim().toLowerCase();
-      const suffix = LINK_SUFFIXES[activeLinkCat] || "/";
       return MIRROR_DOMAINS
         .filter((d) => !q || d.toLowerCase().includes(q))
-        .map((d) => ({ domain: d, url: `https://${d}${suffix}` }));
+        .map((d) => ({ domain: d, url: `https://${d}/` }));
     }
 
     function renderLinks() {
       const items = getFilteredLinks();
-      linksCount.textContent = `${items.length} links (${MIRROR_DOMAINS.length * Object.keys(LINK_SUFFIXES).length} total across all sections)`;
+      linksCount.textContent = `${items.length} of ${MIRROR_DOMAINS.length} full-site mirrors`;
       const frag = document.createDocumentFragment();
       items.forEach((item, idx) => {
         const row = document.createElement("div");
@@ -1532,13 +1484,13 @@
         info.className = "link-info";
         const num = document.createElement("span");
         num.className = "link-idx";
-        num.textContent = String(idx + 1).padStart(2, "0");
+        num.textContent = String(idx + 1).padStart(3, "0");
         const a = document.createElement("a");
         a.className = "link-url";
         a.href = item.url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = item.url.replace(/^https:\/\//, "");
+        a.textContent = item.domain;
         info.append(num, a);
 
         const acts = document.createElement("div");
@@ -1571,23 +1523,28 @@
     }
 
     linksSearch.addEventListener("input", renderLinks);
-    document.querySelectorAll("#linksPills .pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        document.querySelectorAll("#linksPills .pill").forEach((p) => p.classList.remove("active"));
-        pill.classList.add("active");
-        activeLinkCat = pill.dataset.cat;
-        renderLinks();
-      });
-    });
     copyAllLinksBtn.addEventListener("click", async () => {
-      const text = getFilteredLinks().map((x) => x.url).join("\n");
+      const items = getFilteredLinks();
+      const text = items.map((x) => x.url).join("\n");
       try {
         await navigator.clipboard.writeText(text);
-        copyAllLinksBtn.textContent = "Copied All";
-        setTimeout(() => { copyAllLinksBtn.textContent = "Copy All 25"; }, 1500);
+        copyAllLinksBtn.textContent = `Copied ${items.length}`;
+        setTimeout(() => { copyAllLinksBtn.textContent = `Copy All ${MIRROR_DOMAINS.length}`; }, 1500);
       } catch {}
     });
-    renderLinks();
+
+    fetch("/mirrors.json")
+      .then((r) => r.json())
+      .then((list) => {
+        if (Array.isArray(list)) {
+          MIRROR_DOMAINS = list;
+          copyAllLinksBtn.textContent = `Copy All ${list.length}`;
+          renderLinks();
+        }
+      })
+      .catch(() => {
+        linksCount.textContent = "Failed to load mirror list";
+      });
 
     // ===== Browser Tabs =====
     function decodeFrameUrl(tab) {

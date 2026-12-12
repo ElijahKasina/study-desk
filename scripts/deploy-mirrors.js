@@ -7,16 +7,19 @@ const pubDir = path.join(root, "public");
 const mirrorsFile = path.join(root, "mirrors.json");
 const surgeCmd = process.platform === "win32" ? "surge.cmd" : "surge";
 
-// Remove CNAME so surge doesn't get confused across domains
 try { fs.unlinkSync(path.join(pubDir, "CNAME")); } catch {}
 
 const domains = JSON.parse(fs.readFileSync(mirrorsFile, "utf8"));
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
 
 function deployOne(domain) {
   return new Promise((resolve) => {
     execFile(surgeCmd, [pubDir, domain], { timeout: 90000, shell: true }, (err, stdout, stderr) => {
       if (err) {
-        resolve({ domain, ok: false, error: (stderr || stdout || err.message).slice(0, 200) });
+        resolve({ domain, ok: false, error: (stderr || stdout || err.message).trim().slice(0, 140) });
       } else {
         resolve({ domain, ok: true });
       }
@@ -24,29 +27,40 @@ function deployOne(domain) {
   });
 }
 
+async function deployWithRetry(domain, maxRetries = 3) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    const res = await deployOne(domain);
+    if (res.ok) return res;
+    if (attempt < maxRetries) await sleep(1500 * attempt);
+  }
+  return { domain, ok: false };
+}
+
 async function main() {
   const results = [];
-  const concurrency = 2;
+  const concurrency = 3;
   let idx = 0;
 
   async function worker() {
     while (idx < domains.length) {
       const i = idx++;
       const domain = domains[i];
-      let res = await deployOne(domain);
-      if (!res.ok) {
-        // Retry once on transient network hiccup
-        res = await deployOne(domain);
-      }
+      const res = await deployWithRetry(domain, 3);
       results.push(res);
-      console.log(`[${results.length}/${domains.length}] ${res.ok ? "OK" : "FAIL"} ${res.domain}${res.ok ? "" : " - " + res.error}`);
+      if (results.length % 10 === 0 || !res.ok || results.length === domains.length) {
+        console.log(`[${results.length}/${domains.length}] ${res.ok ? "OK" : "FAIL"} ${res.domain}`);
+      }
     }
   }
 
   await Promise.all(Array.from({ length: concurrency }, () => worker()));
-  const okCount = results.filter((r) => r.ok).length;
-  console.log(`\nRepublish complete: ${okCount}/${domains.length} mirrors updated.`);
-  if (okCount !== domains.length) process.exit(1);
+  const okDomains = results.filter((r) => r.ok).map((r) => r.domain);
+  const failedDomains = results.filter((r) => !r.ok).map((r) => r.domain);
+  console.log(`\nPublish complete: ${okDomains.length}/${domains.length} mirrors live.`);
+  if (failedDomains.length > 0) {
+    console.log("Failed:", failedDomains.join(", "));
+    fs.writeFileSync(path.join(root, "failed-mirrors.json"), JSON.stringify(failedDomains, null, 2));
+  }
 }
 
 main();
