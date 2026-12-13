@@ -19,7 +19,14 @@ app.use((req, res, next) => {
   next();
 });
 
-// Secure NVIDIA NIM OpenAI-compatible relay (/ai/v1/*)
+const AI_FALLBACK_MODELS = [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "poolside/laguna-xs-2.1",
+  "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+];
+
+// Secure NVIDIA NIM OpenAI-compatible relay (/ai/v1/*) with automatic fallback on DEGRADED/410/404 models
 app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) => {
   try {
     const clientAuth = req.headers.authorization;
@@ -44,15 +51,57 @@ app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) 
       headers["Content-Type"] = req.headers["content-type"];
     }
 
-    const fetchOpts = {
-      method: req.method,
-      headers,
-    };
-    if (req.method !== "GET" && req.method !== "HEAD" && req.body && req.body.length > 0) {
-      fetchOpts.body = req.body;
+    const isChatCompletions =
+      req.method === "POST" && /^\/chat\/completions(\?|$)/.test(req.url);
+
+    let parsedBody = null;
+    if (isChatCompletions && req.body && req.body.length > 0) {
+      try {
+        parsedBody = JSON.parse(req.body.toString("utf8"));
+      } catch {}
     }
 
-    const upstream = await fetch(targetUrl, fetchOpts);
+    const tryModels = parsedBody?.model
+      ? [parsedBody.model, ...AI_FALLBACK_MODELS.filter((m) => m !== parsedBody.model)]
+      : [null];
+
+    let upstream = null;
+    let lastErrorText = null;
+
+    for (let i = 0; i < tryModels.length; i++) {
+      const m = tryModels[i];
+      const fetchOpts = { method: req.method, headers };
+      if (parsedBody && m) {
+        fetchOpts.body = JSON.stringify({ ...parsedBody, model: m });
+      } else if (req.method !== "GET" && req.method !== "HEAD" && req.body && req.body.length > 0) {
+        fetchOpts.body = req.body;
+      }
+
+      upstream = await fetch(targetUrl, fetchOpts);
+      if (upstream.ok || !parsedBody || i === tryModels.length - 1) {
+        break;
+      }
+
+      if ([400, 404, 410, 500, 502, 503].includes(upstream.status)) {
+        lastErrorText = await upstream.text().catch(() => "");
+        if (
+          upstream.status === 404 ||
+          upstream.status === 410 ||
+          upstream.status >= 500 ||
+          /DEGRADED|not found|cannot be invoked/i.test(lastErrorText)
+        ) {
+          console.log(`[ai-relay] Model ${m} failed (${upstream.status}), falling back...`);
+          continue;
+        }
+        // Non-degraded 400 (e.g. bad payload): return as-is
+        res.status(upstream.status);
+        const ct = upstream.headers.get("content-type");
+        if (ct) res.setHeader("Content-Type", ct);
+        return res.send(lastErrorText);
+      }
+      break;
+    }
+
     res.status(upstream.status);
     const ct = upstream.headers.get("content-type");
     if (ct) res.setHeader("Content-Type", ct);
