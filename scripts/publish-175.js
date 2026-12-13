@@ -4,7 +4,6 @@ const path = require("path");
 
 const root = path.resolve(__dirname, "..");
 const pubDir = path.join(root, "public");
-const plannedFile = path.join(root, "planned-175-mirrors.json");
 const mirrorsFile = path.join(root, "mirrors.json");
 const pubMirrorsFile = path.join(pubDir, "mirrors.json");
 const stateFile = path.join(root, "published-175.json");
@@ -12,8 +11,7 @@ const surgeCmd = process.platform === "win32" ? "surge.cmd" : "surge";
 
 try { fs.unlinkSync(path.join(pubDir, "CNAME")); } catch {}
 
-const domains = JSON.parse(fs.readFileSync(plannedFile, "utf8"));
-fs.writeFileSync(mirrorsFile, JSON.stringify(domains, null, 2));
+const domains = JSON.parse(fs.readFileSync(mirrorsFile, "utf8"));
 fs.writeFileSync(pubMirrorsFile, JSON.stringify(domains, null, 2));
 
 let doneSet = new Set();
