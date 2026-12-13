@@ -68,6 +68,7 @@ app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) 
 
 // Geometry Dash online levels / songs relay (/gd-proxy?url=...)
 app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, res) => {
+  const t0 = Date.now();
   try {
     const rawTarget = req.query.url;
     if (!rawTarget || typeof rawTarget !== "string" || !/^https?:\/\//i.test(rawTarget)) {
@@ -79,6 +80,8 @@ app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, re
     const headers = {};
     if (req.headers["content-type"]) {
       headers["Content-Type"] = req.headers["content-type"];
+    } else if (isBoomlings && req.method === "POST") {
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
     }
     if (req.headers.range) {
       headers["Range"] = req.headers.range;
@@ -92,25 +95,29 @@ app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, re
       method: req.method,
       headers,
       redirect: "follow",
+      signal: AbortSignal.timeout(15000),
     };
     if (req.method !== "GET" && req.method !== "HEAD" && req.body && req.body.length > 0) {
       fetchOpts.body = req.body;
     }
 
     const upstream = await fetch(rawTarget, fetchOpts);
-    res.status(upstream.status);
-    for (const h of ["content-type", "content-length", "content-range", "accept-ranges"]) {
-      const v = upstream.headers.get(h);
-      if (v) res.setHeader(h, v);
-    }
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    console.log(
+      `[gd-proxy] ${req.method} ${rawTarget} body=${req.body?.length || 0} -> ${upstream.status} (${buf.length}B, ${Date.now() - t0}ms)`
+    );
 
-    if (upstream.body) {
-      Readable.fromWeb(upstream.body).pipe(res);
-    } else {
-      res.end();
-    }
+    res.status(upstream.status);
+    const ct = upstream.headers.get("content-type");
+    if (ct) res.setHeader("Content-Type", ct);
+    const cr = upstream.headers.get("content-range");
+    if (cr) res.setHeader("Content-Range", cr);
+    const ar = upstream.headers.get("accept-ranges");
+    if (ar) res.setHeader("Accept-Ranges", ar);
+    res.setHeader("Content-Length", buf.length);
+    res.send(buf);
   } catch (err) {
-    console.error("GD proxy error:", err);
+    console.error(`[gd-proxy] ERR (${Date.now() - t0}ms):`, err.message);
     if (!res.headersSent) {
       res.status(502).send("GD proxy error: " + err.message);
     }
