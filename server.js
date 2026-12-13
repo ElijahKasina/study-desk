@@ -17,7 +17,7 @@ const PORT = process.env.PORT || 8080;
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-StudyDesk-Token");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
@@ -66,6 +66,18 @@ function hashPassword(password, salt) {
   return crypto.scryptSync(password, salt, 32).toString("hex");
 }
 
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const ba = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+function hasOwn(obj, key) {
+  return Boolean(obj && Object.prototype.hasOwnProperty.call(obj, key));
+}
+
 function signToken(username) {
   const payload = Buffer.from(JSON.stringify({ u: username, iat: Date.now() })).toString("base64url");
   const sig = crypto.createHmac("sha256", TOKEN_SECRET).update(payload).digest("base64url");
@@ -77,7 +89,7 @@ function verifyToken(token) {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const expected = crypto.createHmac("sha256", TOKEN_SECRET).update(parts[0]).digest("base64url");
-  if (parts[1] !== expected) return null;
+  if (!safeEqual(parts[1], expected)) return null;
   try {
     const parsed = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
     return parsed?.u || null;
@@ -86,13 +98,17 @@ function verifyToken(token) {
   }
 }
 
+function getUserByToken(token) {
+  const username = verifyToken(token);
+  if (!username) return null;
+  const key = username.toLowerCase();
+  return hasOwn(store.users, key) ? store.users[key] : null;
+}
+
 function getAuthUser(req) {
   const auth = req.headers.authorization || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  const username = verifyToken(token);
-  if (!username) return null;
-  const rec = store.users[username.toLowerCase()];
-  return rec || null;
+  return getUserByToken(token);
 }
 
 const AVATAR_COLORS = ["#1a9fff", "#5865f2", "#22c55e", "#f59e0b", "#ec4899", "#a855f7", "#06b6d4", "#ef4444"];
@@ -107,7 +123,7 @@ app.post("/api/auth/signup", express.json({ limit: "64kb" }), (req, res) => {
     return res.status(400).json({ error: "Password must be at least 4 characters." });
   }
   const key = rawUser.toLowerCase();
-  if (store.users[key]) {
+  if (hasOwn(store.users, key)) {
     return res.status(409).json({ error: "Username is already taken." });
   }
   const salt = crypto.randomBytes(16).toString("hex");
@@ -132,12 +148,13 @@ app.post("/api/auth/signup", express.json({ limit: "64kb" }), (req, res) => {
 app.post("/api/auth/login", express.json({ limit: "64kb" }), (req, res) => {
   const rawUser = String(req.body?.username || "").trim();
   const password = String(req.body?.password || "");
-  const user = store.users[rawUser.toLowerCase()];
+  const key = rawUser.toLowerCase();
+  const user = hasOwn(store.users, key) ? store.users[key] : null;
   if (!user) {
     return res.status(401).json({ error: "Invalid username or password." });
   }
   const hash = hashPassword(password, user.salt);
-  if (hash !== user.hash) {
+  if (!safeEqual(hash, user.hash)) {
     return res.status(401).json({ error: "Invalid username or password." });
   }
   res.json({
@@ -181,27 +198,43 @@ app.get("/api/mirrors", (req, res) => {
 });
 
 // ========== NVIDIA NIM AI RELAY ==========
-const AI_FALLBACK_MODELS = [
-  "nvidia/nemotron-3-ultra-550b-a55b",
+const AI_FREE_MODELS = [
   "poolside/laguna-xs-2.1",
-  "nvidia/nemotron-3.5-super-vl-120b-a12b",
   "nvidia/nemotron-3.5-lightning-30b-a3b",
 ];
+const AI_PRO_MODELS = [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "nvidia/nemotron-3.5-super-vl-120b-a12b",
+];
+const AI_FALLBACK_MODELS = [...AI_PRO_MODELS, ...AI_FREE_MODELS];
+
+app.get("/api/ai/models", (req, res) => {
+  const sdToken = String(req.headers["x-studydesk-token"] || "").trim();
+  const signedIn = Boolean(getUserByToken(sdToken) || getAuthUser(req));
+  res.json({
+    signedIn,
+    freeModels: AI_FREE_MODELS,
+    proModels: AI_PRO_MODELS,
+  });
+});
 
 app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) => {
   try {
     const clientAuth = req.headers.authorization;
+    const hasOwnKey = Boolean(clientAuth && clientAuth.trim() && clientAuth.trim() !== "Bearer");
     const serverKey = process.env.NVIDIA_API_KEY;
-    const authHeader =
-      clientAuth && clientAuth.trim() && clientAuth.trim() !== "Bearer"
-        ? clientAuth
-        : serverKey
-          ? `Bearer ${serverKey}`
-          : null;
+    const authHeader = hasOwnKey
+      ? clientAuth
+      : serverKey
+        ? `Bearer ${serverKey}`
+        : null;
 
     if (!authHeader) {
       return res.status(500).json({ error: { message: "NVIDIA_API_KEY is not configured on the server." } });
     }
+
+    const sdToken = String(req.headers["x-studydesk-token"] || "").trim();
+    const sdUser = getUserByToken(sdToken);
 
     const targetUrl = `https://integrate.api.nvidia.com/v1${req.url}`;
     const headers = {
@@ -222,8 +255,24 @@ app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) 
       } catch {}
     }
 
+    // Gate better/flagship AI models behind StudyDesk account sign-in (unless user supplies their own API key)
+    const isGuestRelay = !hasOwnKey && !sdUser;
+    if (isChatCompletions && isGuestRelay) {
+      const requestedModel = parsedBody?.model || "";
+      if (!AI_FREE_MODELS.includes(requestedModel)) {
+        return res.status(401).json({
+          error: {
+            code: "AUTH_REQUIRED",
+            message:
+              "Sign in to a StudyDesk account to unlock flagship AI models (Nemotron 3 Ultra 550B & Nemotron 3.5 Super 120B). Guests can use Laguna XS 2.1 and Nemotron 3.5 Lightning 30B for free.",
+          },
+        });
+      }
+    }
+
+    const fallbackPool = isGuestRelay ? AI_FREE_MODELS : AI_FALLBACK_MODELS;
     const tryModels = parsedBody?.model
-      ? [parsedBody.model, ...AI_FALLBACK_MODELS.filter((m) => m !== parsedBody.model)]
+      ? [parsedBody.model, ...fallbackPool.filter((m) => m !== parsedBody.model)]
       : [null];
 
     let upstream = null;
@@ -427,9 +476,8 @@ chatWss.on("connection", (ws) => {
     if (!msg || typeof msg !== "object") return;
 
     if (msg.type === "auth") {
-      const uname = verifyToken(msg.token);
-      if (uname && store.users[uname.toLowerCase()]) {
-        const rec = store.users[uname.toLowerCase()];
+      const rec = getUserByToken(msg.token);
+      if (rec) {
         ws.user = { username: rec.username, color: rec.color, guest: false };
       } else if (msg.guestName && typeof msg.guestName === "string") {
         const clean = msg.guestName.trim().slice(0, 20);
@@ -441,7 +489,7 @@ chatWss.on("connection", (ws) => {
 
     if (msg.type === "join" && typeof msg.channel === "string") {
       const ch = msg.channel.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
-      if (ch && store.channels[ch]) {
+      if (ch && hasOwn(store.channels, ch)) {
         ws.channel = ch;
         broadcastChat({ type: "members", members: getOnlineMembers() });
       }
@@ -450,7 +498,7 @@ chatWss.on("connection", (ws) => {
 
     if (msg.type === "create_channel" && typeof msg.name === "string") {
       const ch = msg.name.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
-      if (ch && !store.channels[ch] && Object.keys(store.channels).length < 20) {
+      if (ch && !hasOwn(store.channels, ch) && Object.keys(store.channels).length < 20) {
         store.channels[ch] = [];
         scheduleSave();
         broadcastChat({ type: "channels", channels: Object.keys(store.channels) });
@@ -459,13 +507,13 @@ chatWss.on("connection", (ws) => {
     }
 
     if (msg.type === "typing") {
-      const ch = store.channels[msg.channel] ? msg.channel : ws.channel;
+      const ch = hasOwn(store.channels, msg.channel) ? msg.channel : ws.channel;
       broadcastChat({ type: "typing", channel: ch, username: ws.user.username });
       return;
     }
 
     if (msg.type === "message") {
-      const ch = store.channels[msg.channel] ? msg.channel : ws.channel;
+      const ch = hasOwn(store.channels, msg.channel) ? msg.channel : ws.channel;
       const text = String(msg.text || "").trim().slice(0, 1000);
       const imageUrl = typeof msg.imageUrl === "string" && /^https?:\/\//i.test(msg.imageUrl.trim())
         ? msg.imageUrl.trim().slice(0, 500)
@@ -501,13 +549,14 @@ chatWss.on("connection", (ws) => {
     }
 
     if (msg.type === "react" && typeof msg.channel === "string" && typeof msg.id === "string" && typeof msg.emoji === "string") {
+      if (!hasOwn(store.channels, msg.channel)) return;
       const list = store.channels[msg.channel];
-      if (!list) return;
       const target = list.find((m) => m.id === msg.id);
       if (!target) return;
-      const emoji = msg.emoji.slice(0, 8);
+      const emoji = msg.emoji.trim().slice(0, 8);
+      if (!emoji || emoji === "__proto__" || emoji === "constructor" || emoji === "prototype") return;
       if (!target.reactions) target.reactions = {};
-      if (!Array.isArray(target.reactions[emoji])) target.reactions[emoji] = [];
+      if (!hasOwn(target.reactions, emoji) || !Array.isArray(target.reactions[emoji])) target.reactions[emoji] = [];
       const u = ws.user.username;
       const idx = target.reactions[emoji].indexOf(u);
       if (idx >= 0) target.reactions[emoji].splice(idx, 1);
@@ -516,6 +565,10 @@ chatWss.on("connection", (ws) => {
       scheduleSave();
       broadcastChat({ type: "reaction", channel: msg.channel, id: target.id, reactions: target.reactions });
     }
+  });
+
+  ws.on("error", () => {
+    chatClients.delete(ws);
   });
 
   ws.on("close", () => {

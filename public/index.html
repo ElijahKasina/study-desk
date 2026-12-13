@@ -214,6 +214,66 @@
     }
     .desk-search-bar.has-result .clear-btn { display: grid; place-items: center; }
     .desk-search-bar .clear-btn:hover { background: var(--surface-3); color: var(--text); }
+
+    /* Live Search Suggestions */
+    .desk-search-suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 100;
+      display: none;
+    }
+    .desk-search-suggestions.open { display: block; }
+    .desk-search-suggestion-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      cursor: pointer;
+      gap: 10px;
+    }
+    .desk-search-suggestion-item:hover { background: var(--surface-3); }
+    .desk-search-suggestion-item.active { background: var(--surface-3); }
+    .desk-search-suggestion-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+    .desk-search-suggestion-name {
+      flex: 1;
+      font-size: 13px;
+    }
+    .desk-search-suggestion-sub {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+    .desk-search-suggestion-web {
+      color: var(--steam);
+      font-weight: 500;
+    }
+    .desk-search-icon {
+      display: inline-block;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      width: 14px;
+      height: 14px;
+    }
+    .desk-search-icon.web {
+      background-image: url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 14 14' fill='currentColor' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='7' cy='7' r='5.5' stroke='%23ccc' stroke-width='1.5' fill='none'/%3E%3Cline x1='3.5' y1='3.5' x2='10.5' y2='10.5' stroke='%23ccc' stroke-width='1.5'/%3E%3C/svg%3E");
+    }
+    .desk-search-icon.app {
+      background-image: url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 14 14' fill='currentColor' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='3' y='3' width='8' height='8' rx='1' fill='%23ccc'/%3E%3C/svg%3E");
+    }
+
     .desk-greeting {
       display: flex;
       align-items: flex-end;
@@ -731,11 +791,12 @@
 
     <!-- SteamOS Library / Desktop Shelf -->
     <main class="desk-stage" id="deskStage">
-      <form class="desk-search-bar" id="deskSearchForm" autocomplete="off">
+      <form class="desk-search-bar" id="deskSearchForm" autocomplete="off" style="position: relative;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input id="deskSearchInput" type="text" placeholder="Search apps or web..." spellcheck="false" />
         <button type="button" class="clear-btn" id="deskSearchClear" title="Clear">✕</button>
       </form>
+      <div class="desk-search-suggestions" id="deskSearchSuggestions"></div>
       <div class="desk-greeting">
         <div>
           <h1 id="greetingTitle">StudyDesk Library</h1>
@@ -1186,9 +1247,9 @@
     let activeModal = null;
 
     function updateAccountUI() {
-      if (currentUser) {
-        const init = currentUser.username.slice(0, 1).toUpperCase();
-        accountBtn.innerHTML = `<span class="avatar-dot" style="background:${currentUser.color || "#1a9fff"}">${init}</span><span>@${currentUser.username}</span>`;
+      if (currentUser && currentUser.username) {
+        const init = (currentUser.username.slice(0, 1) || "?").toUpperCase();
+        accountBtn.innerHTML = `<span class="avatar-dot" style="background:${currentUser.color || "#1a9fff"}">${init}</span><span>@${escapeHtml(currentUser.username)}</span>`;
         document.getElementById("greetingTitle").textContent = `Welcome back, ${currentUser.username}`;
         settingsAccountText.textContent = `Signed in as @${currentUser.username} (cloud sync active)`;
         settingsLoginBtn.style.display = "none";
@@ -1204,6 +1265,18 @@
         chatWs.send(JSON.stringify({ type: "auth", token: authToken }));
       }
       refreshLinksGate();
+
+      // Sync auth state with AI Studio iframe
+      const aiFrame = document.getElementById("aiFrame");
+      if (aiFrame && aiFrame.contentWindow && aiFrame.dataset.loaded) {
+        try {
+          aiFrame.contentWindow.postMessage({
+            type: "studydesk:auth-changed",
+            signedIn: Boolean(currentUser),
+            token: authToken
+          }, location.origin);
+        } catch {}
+      }
     }
 
     document.querySelectorAll("[data-auth-mode]").forEach((t) => {
@@ -1331,6 +1404,7 @@
       syncAccountData();
       renderShelfAndDock();
       addAppModal.classList.remove("open");
+      activeModal = null;
       document.getElementById("newAppName").value = "";
       document.getElementById("newAppUrl").value = "";
       openApp(app.id);
@@ -1382,7 +1456,29 @@
         refreshLinksGate();
       } else if (id === "ai") {
         const f = document.getElementById("aiFrame");
-        if (!f.dataset.loaded) { f.src = "/studio/index.html?tab=ai"; f.dataset.loaded = "1"; }
+        if (!f.dataset.loaded) {
+          f.src = "/studio/index.html?tab=ai";
+          f.dataset.loaded = "1";
+          // Send initial auth state when AI frame loads
+          f.addEventListener("load", () => {
+            try {
+              f.contentWindow.postMessage({
+                type: "studydesk:auth-changed",
+                signedIn: Boolean(currentUser),
+                token: authToken
+              }, location.origin);
+            } catch {}
+          });
+        } else {
+          // AI already loaded, send auth state immediately
+          try {
+            f.contentWindow.postMessage({
+              type: "studydesk:auth-changed",
+              signedIn: Boolean(currentUser),
+              token: authToken
+            }, location.origin);
+          } catch {}
+        }
       } else if (id === "chat") {
         connectChatWs();
       }
@@ -1421,7 +1517,9 @@
       win.style.width = w + "px";
       win.style.height = h + "px";
       win.style.left = Math.max(12, Math.round((window.innerWidth - w) / 2) + off - 30) + "px";
-      win.style.top = Math.max(10, Math.round((window.innerHeight - 94 - h) / 2) + off - 20) + "px";
+      // Respect topbar height (42px) so window titlebar is never hidden
+      // 4 = safe margin, 130 = titlebar height + dock height for bottom constraint
+      win.style.top = Math.max(4, Math.round((window.innerHeight - 94 - h) / 2) + off - 20) + "px";
 
       if (meta.max || opts.maximize || window.innerWidth < 740) win.classList.add("maximized");
 
@@ -1516,7 +1614,8 @@
         const sx = e.clientX, sy = e.clientY, ol = win.offsetLeft, ot = win.offsetTop;
         const onMove = (ev) => {
           win.style.left = Math.max(-win.offsetWidth + 100, Math.min(window.innerWidth - 100, ol + ev.clientX - sx)) + "px";
-          win.style.top = Math.max(0, Math.min(window.innerHeight - 130, ot + ev.clientY - sy)) + "px";
+          // 4px = safe margin, 130 = titlebar height + dock height for bottom constraint
+          win.style.top = Math.max(4, Math.min(window.innerHeight - 130, ot + ev.clientY - sy)) + "px";
         };
         const onUp = () => { document.body.classList.remove("dragging-win"); window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
         window.addEventListener("mousemove", onMove);
@@ -1589,12 +1688,21 @@
       }
 
       for (const app of customApps) {
+        // Validate URL scheme for XSS prevention
+        let iconUrl = "";
+        try {
+          if (app.iconUrl && /^https?:\/\//i.test(app.iconUrl)) {
+            iconUrl = escapeHtml(app.iconUrl);
+          }
+        } catch {}
+        const safeTitle = escapeHtml(app.title || "");
+        const safeDomain = escapeHtml(app.domain || "Web App");
         const tile = document.createElement("div");
         tile.className = "app-tile";
-        const iconHtml = app.iconUrl
-          ? `<img src="${app.iconUrl}" alt="" onerror="this.style.display='none'" />`
-          : `<span style="font-size:22px;font-weight:700;color:var(--steam);">${app.title.slice(0, 1).toUpperCase()}</span>`;
-        tile.innerHTML = `<button type="button" class="tile-del" title="Remove App">&times;</button><div class="tile-logo" style="background:#0e141b;">${iconHtml}</div><div class="tile-name">${app.title}</div><div class="tile-sub">${app.domain || "Web App"}</div>`;
+        const iconHtml = iconUrl
+          ? `<img src="${iconUrl}" alt="" onerror="this.style.display='none'" />`
+          : `<span style="font-size:22px;font-weight:700;color:var(--steam);">${safeTitle.slice(0, 1).toUpperCase()}</span>`;
+        tile.innerHTML = `<button type="button" class="tile-del" title="Remove App">&times;</button><div class="tile-logo" style="background:#0e141b;">${iconHtml}</div><div class="tile-name">${safeTitle}</div><div class="tile-sub">${safeDomain}</div>`;
         tile.addEventListener("click", (e) => {
           if (e.target.closest(".tile-del")) {
             e.stopPropagation();
@@ -1611,8 +1719,8 @@
         dBtn.type = "button";
         dBtn.className = "dock-btn";
         dBtn.dataset.app = app.id;
-        dBtn.title = app.title;
-        dBtn.innerHTML = app.iconUrl ? `<img src="${app.iconUrl}" alt="" />` : `<span>${app.title.slice(0, 1).toUpperCase()}</span>`;
+        dBtn.title = app.title || '';
+        dBtn.innerHTML = iconUrl ? `<img src="${iconUrl}" alt="" />` : `<span>${safeTitle.slice(0, 1).toUpperCase()}</span>`;
         dBtn.addEventListener("click", () => openApp(app.id));
         dock.appendChild(dBtn);
       }
@@ -1629,36 +1737,55 @@
     }
     renderShelfAndDock();
 
-    // Top bar search: matches an app OR opens Browser with search
+    // Top bar search: uses same performSearch logic
     document.getElementById("topSearchForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const q = document.getElementById("topSearchInput").value.trim();
       if (!q) return;
-      const lower = q.toLowerCase();
-      const match = [...BUILTIN_APPS, ...customApps].find((a) => a.title.toLowerCase().includes(lower));
-      if (match) {
-        openApp(match.id);
-      } else {
-        openApp("browser", { maximize: true });
-        navigateTab(getActiveTab(), q);
+      if (performSearch(q)) {
+        document.getElementById("topSearchInput").value = "";
       }
-      document.getElementById("topSearchInput").value = "";
     });
     document.getElementById("trayNetBtn").addEventListener("click", () => openApp("settings"));
 
     // ===== Desktop Search Bar =====
+    // Priority: URLs (contain '.' no spaces) -> open Browser directly
+    // Then: Apps with exact name match or startsWith (min 2 chars) -> launch app
+    // Else: Open Browser with search query
     function performSearch(query) {
       if (!query.trim()) return false;
-      const lower = query.toLowerCase();
-      const match = [...BUILTIN_APPS, ...customApps].find((a) => a.title.toLowerCase().includes(lower));
+
+      const q = query.trim();
+
+      // URLs always open in Browser (contains '.' and no spaces)
+      if (q.includes(".") && !q.includes(" ")) {
+        openApp("browser", { maximize: true });
+        navigateTab(getActiveTab(), q);
+        return true;
+      }
+
+      const lower = q.toLowerCase();
+
+      // Try exact match first
+      let match = [...BUILTIN_APPS, ...customApps].find((a) => a.title.toLowerCase() === lower);
       if (match) {
         openApp(match.id);
         return true;
-      } else {
-        openApp("browser", { maximize: true });
-        navigateTab(getActiveTab(), query);
-        return true;
       }
+
+      // Then try startsWith (min 2 chars to avoid accidental matches)
+      if (q.length >= 2) {
+        match = [...BUILTIN_APPS, ...customApps].find((a) => a.title.toLowerCase().startsWith(lower));
+        if (match) {
+          openApp(match.id);
+          return true;
+        }
+      }
+
+      // Open Browser with search query
+      openApp("browser", { maximize: true });
+      navigateTab(getActiveTab(), q);
+      return true;
     }
 
     const deskSearchForm = document.getElementById("deskSearchForm");
@@ -1675,15 +1802,133 @@
       }
     });
 
-    deskSearchInput.addEventListener("input", () => {
-      const hasValue = deskSearchInput.value.trim().length > 0;
-      deskSearchForm.classList.toggle("has-result", hasValue);
-    });
-
     deskSearchClear.addEventListener("click", () => {
       deskSearchInput.value = "";
       deskSearchInput.focus();
       deskSearchForm.classList.remove("has-result");
+      renderSearchSuggestions([]);
+    });
+
+    // ===== Live Search Suggestions =====
+    const deskSearchSuggestions = document.getElementById("deskSearchSuggestions");
+    let selectedSuggestionIdx = -1;
+
+    function renderSearchSuggestions(matches) {
+      if (matches.length === 0) {
+        deskSearchSuggestions.classList.remove("open");
+        selectedSuggestionIdx = -1;
+        return;
+      }
+      deskSearchSuggestions.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      matches.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "desk-search-suggestion-item" + (idx === selectedSuggestionIdx ? " active" : "");
+        btn.dataset.id = item.id;
+        btn.innerHTML = `<span class="${item.iconClass}"></span><span class="desk-search-suggestion-name">${escapeHtml(item.title)}</span><span class="desk-search-suggestion-sub">${escapeHtml(item.sub)}</span>`;
+        btn.addEventListener("click", () => {
+          if (item.id === "__web__") {
+            openApp("browser", { maximize: true });
+            navigateTab(getActiveTab(), item.title);
+          } else {
+            openApp(item.id);
+          }
+          deskSearchInput.value = "";
+          deskSearchForm.classList.remove("has-result");
+          deskSearchSuggestions.classList.remove("open");
+          selectedSuggestionIdx = -1;
+        });
+        frag.appendChild(btn);
+      });
+      deskSearchSuggestions.appendChild(frag);
+      deskSearchSuggestions.classList.add("open");
+    }
+
+    deskSearchInput.addEventListener("input", () => {
+      const hasValue = deskSearchInput.value.trim().length > 0;
+      deskSearchForm.classList.toggle("has-result", hasValue);
+      if (!hasValue) {
+        renderSearchSuggestions([]);
+        return;
+      }
+      const q = deskSearchInput.value.trim();
+      const lower = q.toLowerCase();
+
+      // Find app matches (exact first, then startsWith)
+      const matches = [];
+      const exactMatch = [...BUILTIN_APPS, ...customApps].find((a) => a.title.toLowerCase() === lower);
+      if (exactMatch) {
+        matches.push({ title: exactMatch.title, iconClass: "desk-search-icon app", sub: "Launch app", id: exactMatch.id });
+      }
+      const startsWithMatches = [...BUILTIN_APPS, ...customApps].filter((a) => a.title.toLowerCase().startsWith(lower) && a.id !== exactMatch?.id);
+      startsWithMatches.slice(0, 3).forEach((a) => {
+        matches.push({ title: a.title, iconClass: "desk-search-icon " + (a.id === "browser" ? "web" : "app"), sub: "Launch app", id: a.id });
+      });
+
+      // Always add web search option
+      if (matches.length < 4) {
+        matches.push({ title: q, iconClass: "desk-search-icon web", sub: "Search web / open URL", id: "__web__" });
+      }
+
+      renderSearchSuggestions(matches);
+    });
+
+    deskSearchInput.addEventListener("keydown", (e) => {
+      if (deskSearchSuggestions.classList.contains("open")) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          const items = deskSearchSuggestions.querySelectorAll(".desk-search-suggestion-item");
+          if (items.length > 0) {
+            selectedSuggestionIdx = (selectedSuggestionIdx + 1) % items.length;
+            items.forEach((item, idx) => item.classList.toggle("active", idx === selectedSuggestionIdx));
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          const items = deskSearchSuggestions.querySelectorAll(".desk-search-suggestion-item");
+          if (items.length > 0) {
+            selectedSuggestionIdx = (selectedSuggestionIdx - 1 + items.length) % items.length;
+            items.forEach((item, idx) => item.classList.toggle("active", idx === selectedSuggestionIdx));
+          }
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const items = deskSearchSuggestions.querySelectorAll(".desk-search-suggestion-item");
+          if (items.length > 0) {
+            if (selectedSuggestionIdx >= 0 && selectedSuggestionIdx < items.length) {
+              const item = items[selectedSuggestionIdx];
+              const itemData = item.dataset;
+              if (itemData.id === "__web__") {
+                openApp("browser", { maximize: true });
+                navigateTab(getActiveTab(), deskSearchInput.value.trim());
+              } else {
+                openApp(itemData.id);
+              }
+            } else {
+              // No selection - execute with input value
+              const q = deskSearchInput.value.trim();
+              if (q) {
+                openApp("browser", { maximize: true });
+                navigateTab(getActiveTab(), q);
+              }
+            }
+            deskSearchInput.value = "";
+            deskSearchForm.classList.remove("has-result");
+            deskSearchSuggestions.classList.remove("open");
+            selectedSuggestionIdx = -1;
+          }
+        } else if (e.key === "Escape") {
+          deskSearchSuggestions.classList.remove("open");
+          selectedSuggestionIdx = -1;
+        }
+      }
+    });
+
+    // Close suggestions when clicking outside
+    document.addEventListener("click", (e) => {
+      if (!deskSearchForm.contains(e.target) && !deskSearchSuggestions.contains(e.target)) {
+        deskSearchSuggestions.classList.remove("open");
+        selectedSuggestionIdx = -1;
+      }
     });
 
     // ===== Keyboard Shortcuts =====
@@ -1719,6 +1964,27 @@
           deskSearchForm.classList.remove("has-result");
           e.preventDefault();
           return;
+        }
+      }
+    });
+
+    // ===== StudyDesk <-> AI Studio Auth Sync =====
+    window.addEventListener("message", (e) => {
+      if (e.origin !== location.origin) return;
+      const data = e.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "studydesk:open-auth") {
+        openAuthModal(data.mode || "signup");
+      } else if (data.type === "studydesk:request-auth") {
+        const aiFrame = document.getElementById("aiFrame");
+        if (aiFrame && aiFrame.contentWindow) {
+          try {
+            aiFrame.contentWindow.postMessage({
+              type: "studydesk:auth-changed",
+              signedIn: Boolean(currentUser),
+              token: authToken
+            }, location.origin);
+          } catch {}
         }
       }
     });
@@ -2038,7 +2304,7 @@
       for (const m of chatMembers) {
         const row = document.createElement("div");
         row.className = "chat-member-row";
-        row.innerHTML = `<span class="m-dot"></span><span style="color:${m.color || "#dbdee1"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(m.username)}</span>`;
+        row.innerHTML = `<span class="m-dot"></span><span style="color:${m.color || "#dbdee1"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(m.username || "Unknown")}</span>`;
         chatMemberList.appendChild(row);
       }
     }
@@ -2059,9 +2325,9 @@
         const init = (m.username || "?").slice(0, 1).toUpperCase();
         let html = `<div class="chat-avatar" style="background:${m.color || "#5865f2"}">${escapeHtml(init)}</div><div class="chat-msg-body">`;
         if (m.replyTo) {
-          html += `<div class="chat-reply-ref"><strong>@${escapeHtml(m.replyTo.username)}</strong>: ${escapeHtml(m.replyTo.text)}</div>`;
+          html += `<div class="chat-reply-ref"><strong>@${escapeHtml(m.replyTo.username || "Unknown")}</strong>: ${escapeHtml(m.replyTo.text || "")}</div>`;
         }
-        html += `<div class="chat-msg-head"><span class="chat-user" style="color:${m.color || "#fff"}">${escapeHtml(m.username)}</span>${m.verified ? `<span class="chat-badge">USER</span>` : ""}<span class="chat-time">${t}</span></div>`;
+        html += `<div class="chat-msg-head"><span class="chat-user" style="color:${m.color || "#fff"}">${escapeHtml(m.username || "Unknown")}</span>${m.verified ? `<span class="chat-badge">USER</span>` : ""}<span class="chat-time">${t}</span></div>`;
         if (m.text) html += `<div class="chat-text">${formatMsgText(m.text)}</div>`;
         if (m.imageUrl) html += `<img class="chat-img" src="${escapeHtml(m.imageUrl)}" alt="image" loading="lazy" />`;
         const reacts = m.reactions || {};
@@ -2069,7 +2335,8 @@
         if (rKeys.length > 0) {
           html += `<div class="chat-reactions">`;
           for (const em of rKeys) {
-            html += `<button type="button" class="react-chip" data-react="${escapeHtml(em)}" data-id="${m.id}">${escapeHtml(em)} <span>${reacts[em].length}</span></button>`;
+            const rArr = reacts[em];
+            html += `<button type="button" class="react-chip" data-react="${escapeHtml(em)}" data-id="${m.id}">${escapeHtml(em)} <span>${Array.isArray(rArr) ? rArr.length : 0}</span></button>`;
           }
           html += `</div>`;
         }
