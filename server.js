@@ -1,5 +1,7 @@
 const dns = require("dns");
 dns.setDefaultResultOrder("ipv4first");
+const http = require("http");
+const https = require("https");
 const express = require("express");
 const path = require("path");
 const { Readable } = require("stream");
@@ -68,6 +70,58 @@ app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) 
   }
 });
 
+function httpRequestIPv4(targetUrl, method, headers, bodyBuf, redirectsLeft = 5) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(targetUrl);
+    const mod = u.protocol === "https:" ? https : http;
+    const reqHeaders = { ...headers };
+    if (bodyBuf && bodyBuf.length > 0) {
+      reqHeaders["Content-Length"] = String(bodyBuf.length);
+    }
+    const r = mod.request(
+      {
+        protocol: u.protocol,
+        hostname: u.hostname,
+        port: u.port || (u.protocol === "https:" ? 443 : 80),
+        path: u.pathname + u.search,
+        method,
+        headers: reqHeaders,
+        family: 4,
+        timeout: 15000,
+      },
+      (res) => {
+        if (
+          redirectsLeft > 0 &&
+          [301, 302, 303, 307, 308].includes(res.statusCode) &&
+          res.headers.location
+        ) {
+          res.resume();
+          const nextUrl = new URL(res.headers.location, targetUrl).href;
+          const nextMethod = res.statusCode === 303 ? "GET" : method;
+          const nextBody = res.statusCode === 303 ? null : bodyBuf;
+          httpRequestIPv4(nextUrl, nextMethod, headers, nextBody, redirectsLeft - 1).then(resolve, reject);
+          return;
+        }
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          resolve({
+            status: res.statusCode || 502,
+            headers: res.headers,
+            body: Buffer.concat(chunks),
+          });
+        });
+      }
+    );
+    r.on("timeout", () => {
+      r.destroy(new Error("Upstream timeout"));
+    });
+    r.on("error", reject);
+    if (bodyBuf && bodyBuf.length > 0) r.write(bodyBuf);
+    r.end();
+  });
+}
+
 // Geometry Dash online levels / songs relay (/gd-proxy?url=...)
 app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, res) => {
   const t0 = Date.now();
@@ -88,37 +142,32 @@ app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, re
     if (req.headers.range) {
       headers["Range"] = req.headers.range;
     }
-    // Boomlings blocks non-empty User-Agents on database endpoints
     headers["User-Agent"] = isBoomlings
       ? ""
       : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
 
-    const fetchOpts = {
-      method: req.method,
-      headers,
-      redirect: "follow",
-      signal: AbortSignal.timeout(15000),
-    };
+    let bodyBuf = null;
     if (req.method !== "GET" && req.method !== "HEAD" && req.body && req.body.length > 0) {
-      fetchOpts.body = isBoomlings
-        ? req.body.toString("utf8").replace(/\0+$/g, "")
+      bodyBuf = isBoomlings
+        ? Buffer.from(req.body.toString("utf8").replace(/\0+$/g, ""), "utf8")
         : req.body;
     }
 
-    const upstream = await fetch(rawTarget, fetchOpts);
-    const buf = Buffer.from(await upstream.arrayBuffer());
+    const upstream = await httpRequestIPv4(rawTarget, req.method, headers, bodyBuf);
+    const buf = upstream.body;
+    const safeBodyPreview =
+      isBoomlings && bodyBuf
+        ? bodyBuf.toString("utf8").replace(/(gjp2?|password)=[^&]*/gi, "$1=***").slice(0, 260)
+        : "";
     console.log(
-      `[gd-proxy] ${req.method} ${rawTarget} body=${req.body?.length || 0} -> ${upstream.status} (${buf.length}B, ${Date.now() - t0}ms)` +
-      (buf.length <= 64 ? ` resp=${JSON.stringify(buf.toString("utf8"))}` : "")
+      `[gd-proxy] ${req.method} ${rawTarget} body=${bodyBuf ? bodyBuf.length : 0} -> ${upstream.status} (${buf.length}B, ${Date.now() - t0}ms)` +
+      (buf.length <= 64 ? ` resp=${JSON.stringify(buf.toString("utf8"))} reqBody=${JSON.stringify(safeBodyPreview)}` : "")
     );
 
     res.status(upstream.status);
-    const ct = upstream.headers.get("content-type");
-    if (ct) res.setHeader("Content-Type", ct);
-    const cr = upstream.headers.get("content-range");
-    if (cr) res.setHeader("Content-Range", cr);
-    const ar = upstream.headers.get("accept-ranges");
-    if (ar) res.setHeader("Accept-Ranges", ar);
+    if (upstream.headers["content-type"]) res.setHeader("Content-Type", upstream.headers["content-type"]);
+    if (upstream.headers["content-range"]) res.setHeader("Content-Range", upstream.headers["content-range"]);
+    if (upstream.headers["accept-ranges"]) res.setHeader("Accept-Ranges", upstream.headers["accept-ranges"]);
     res.setHeader("Content-Length", buf.length);
     res.send(buf);
   } catch (err) {
