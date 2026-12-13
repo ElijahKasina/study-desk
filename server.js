@@ -78,10 +78,10 @@ app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, re
     const parsed = new URL(rawTarget);
     const isBoomlings = /(^|\.)boomlings\.com$/i.test(parsed.hostname);
     const headers = {};
-    if (req.headers["content-type"]) {
-      headers["Content-Type"] = req.headers["content-type"];
-    } else if (isBoomlings && req.method === "POST") {
+    if (isBoomlings && req.method === "POST") {
       headers["Content-Type"] = "application/x-www-form-urlencoded";
+    } else if (req.headers["content-type"]) {
+      headers["Content-Type"] = req.headers["content-type"];
     }
     if (req.headers.range) {
       headers["Range"] = req.headers.range;
