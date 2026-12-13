@@ -228,6 +228,9 @@ button,input,textarea{touch-action:manipulation;}
       if (this.id === 'canvas' && (t === 'webgl2' || t === 'webgl' || t === 'experimental-webgl')) {
         attrs = Object.assign({}, attrs || {});
         attrs.antialias = false;
+        attrs.alpha = false;
+        attrs.desynchronized = true;
+        attrs.preserveDrawingBuffer = false;
         attrs.powerPreference = 'high-performance';
       }
       return get.call(this, type, attrs);

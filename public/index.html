@@ -502,6 +502,8 @@
       width: 100%;
       border: none;
       background: #000;
+      contain: strict;
+      will-change: transform;
     }
 
     /* ===== Games Library ===== */
@@ -950,6 +952,7 @@
           <div class="embed-bar-actions">
             <button class="btn" id="mcProxyToggle">Direct</button>
             <button class="btn" id="mcReloadBtn">Reload</button>
+            <button class="btn" id="mcPopoutBtn" title="Open in dedicated tab for maximum FPS">Popout (Best FPS)</button>
             <button class="btn solid" id="mcFullBtn">Fullscreen</button>
           </div>
         </div>
@@ -969,7 +972,14 @@
             Geometry Dash
           </div>
           <div class="embed-bar-actions">
+            <select id="gdResSelect" class="btn" style="padding:0 8px;height:28px;" title="Render Resolution (lower = higher FPS)">
+              <option value="0.5">540p (Ultra Fast)</option>
+              <option value="low" selected>720p (Fast)</option>
+              <option value="med">810p (Balanced)</option>
+              <option value="high">1080p (Native)</option>
+            </select>
             <button class="btn" id="gdReloadBtn">Reload</button>
+            <button class="btn" id="gdPopoutBtn" title="Open in dedicated tab for maximum FPS">Popout (Best FPS)</button>
             <button class="btn solid" id="gdFullBtn">Fullscreen</button>
           </div>
         </div>
@@ -1263,11 +1273,15 @@
 
       sections[name]?.classList.add("active");
 
-      if (name === "mc" && !mcLoaded) {
-        loadMcFrame();
-      } else if (name === "gd" && !gdLoaded) {
-        document.getElementById("gdFrame").src = "/gd/index.html";
-        gdLoaded = true;
+      // Free GPU/RAM by unloading competing heavy WebGL/WASM engines
+      if (name === "mc") {
+        if (gdLoaded) { gdFrame.src = "about:blank"; gdLoaded = false; }
+        if (currentGameUrl) { gamePlayer.classList.remove("open"); gamePlayerFrame.src = "about:blank"; currentGameUrl = null; }
+        if (!mcLoaded) loadMcFrame();
+      } else if (name === "gd") {
+        if (mcLoaded) { mcFrame.src = "about:blank"; mcLoaded = false; }
+        if (currentGameUrl) { gamePlayer.classList.remove("open"); gamePlayerFrame.src = "about:blank"; currentGameUrl = null; }
+        if (!gdLoaded) loadGdFrame();
       }
     }
 
@@ -1296,11 +1310,36 @@
       loadMcFrame();
     });
     document.getElementById("mcReloadBtn").addEventListener("click", () => loadMcFrame());
+    document.getElementById("mcPopoutBtn").addEventListener("click", () => {
+      if (mcLoaded) { mcFrame.src = "about:blank"; mcLoaded = false; }
+      window.open(MC_URL, "_blank");
+    });
     document.getElementById("mcFullBtn").addEventListener("click", () => mcFrame.requestFullscreen?.());
 
     // ===== Geometry Dash =====
     const gdFrame = document.getElementById("gdFrame");
-    document.getElementById("gdReloadBtn").addEventListener("click", () => { gdFrame.src = "/gd/index.html"; });
+    const gdResSelect = document.getElementById("gdResSelect");
+    const GD_RES_KEY = "gd_res_pref_v1";
+    try {
+      const savedRes = localStorage.getItem(GD_RES_KEY);
+      if (savedRes) gdResSelect.value = savedRes;
+    } catch {}
+    function getGdUrl() {
+      return `/gd/index.html?res=${encodeURIComponent(gdResSelect.value)}&aa=0`;
+    }
+    function loadGdFrame() {
+      gdLoaded = true;
+      gdFrame.src = getGdUrl();
+    }
+    gdResSelect.addEventListener("change", () => {
+      try { localStorage.setItem(GD_RES_KEY, gdResSelect.value); } catch {}
+      loadGdFrame();
+    });
+    document.getElementById("gdReloadBtn").addEventListener("click", () => loadGdFrame());
+    document.getElementById("gdPopoutBtn").addEventListener("click", () => {
+      if (gdLoaded) { gdFrame.src = "about:blank"; gdLoaded = false; }
+      window.open(getGdUrl(), "_blank");
+    });
     document.getElementById("gdFullBtn").addEventListener("click", () => gdFrame.requestFullscreen?.());
 
     // ===== Games Library =====
