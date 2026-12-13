@@ -173,6 +173,47 @@
       padding: 28px 32px;
       z-index: 1;
     }
+    .desk-search-bar {
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 8px;
+      background: #0b1017;
+      border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    .desk-search-bar:focus-within { border-color: var(--steam); }
+    .desk-search-bar svg { width: 18px; height: 18px; color: var(--text-3); flex-shrink: 0; }
+    .desk-search-bar input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      min-width: 0;
+    }
+    .desk-search-bar input::placeholder { color: var(--text-3); }
+    .desk-search-bar .clear-btn {
+      display: none;
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .desk-search-bar.has-result .clear-btn { display: grid; place-items: center; }
+    .desk-search-bar .clear-btn:hover { background: var(--surface-3); color: var(--text); }
     .desk-greeting {
       display: flex;
       align-items: flex-end;
@@ -690,6 +731,11 @@
 
     <!-- SteamOS Library / Desktop Shelf -->
     <main class="desk-stage" id="deskStage">
+      <form class="desk-search-bar" id="deskSearchForm" autocomplete="off">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="deskSearchInput" type="text" placeholder="Search apps or web..." spellcheck="false" />
+        <button type="button" class="clear-btn" id="deskSearchClear" title="Clear">✕</button>
+      </form>
       <div class="desk-greeting">
         <div>
           <h1 id="greetingTitle">StudyDesk Library</h1>
@@ -1137,6 +1183,7 @@
     const settingsLoginBtn = document.getElementById("settingsLoginBtn");
     const settingsLogoutBtn = document.getElementById("settingsLogoutBtn");
     let authMode = "login";
+    let activeModal = null;
 
     function updateAccountUI() {
       if (currentUser) {
@@ -1174,6 +1221,7 @@
       authSubmitBtn.textContent = authMode === "signup" ? "Create Account" : "Log In";
       authErr.classList.remove("show");
       authModal.classList.add("open");
+      activeModal = authModal;
       authUser.focus();
     }
     document.getElementById("linksSignupBtn").addEventListener("click", () => openAuthModal("signup"));
@@ -1183,8 +1231,8 @@
       else openAuthModal();
     });
     settingsLoginBtn.addEventListener("click", openAuthModal);
-    document.getElementById("closeAuth").addEventListener("click", () => authModal.classList.remove("open"));
-    document.getElementById("cancelAuth").addEventListener("click", () => authModal.classList.remove("open"));
+    document.getElementById("closeAuth").addEventListener("click", () => { authModal.classList.remove("open"); activeModal = null; });
+    document.getElementById("cancelAuth").addEventListener("click", () => { authModal.classList.remove("open"); activeModal = null; });
     settingsLogoutBtn.addEventListener("click", () => {
       authToken = "";
       currentUser = null;
@@ -1217,6 +1265,7 @@
           applyDeskPrefs();
         }
         authModal.classList.remove("open");
+        activeModal = null;
         authPass.value = "";
         updateAccountUI();
       } catch (err) {
@@ -1254,11 +1303,12 @@
     const addAppModal = document.getElementById("addAppModal");
     function openAddApp() {
       addAppModal.classList.add("open");
+      activeModal = addAppModal;
       document.getElementById("newAppName").focus();
     }
     document.getElementById("topAddAppBtn").addEventListener("click", openAddApp);
-    document.getElementById("closeAddApp").addEventListener("click", () => addAppModal.classList.remove("open"));
-    document.getElementById("cancelAddApp").addEventListener("click", () => addAppModal.classList.remove("open"));
+    document.getElementById("closeAddApp").addEventListener("click", () => { addAppModal.classList.remove("open"); activeModal = null; });
+    document.getElementById("cancelAddApp").addEventListener("click", () => { addAppModal.classList.remove("open"); activeModal = null; });
 
     document.getElementById("addAppForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1595,6 +1645,83 @@
       document.getElementById("topSearchInput").value = "";
     });
     document.getElementById("trayNetBtn").addEventListener("click", () => openApp("settings"));
+
+    // ===== Desktop Search Bar =====
+    function performSearch(query) {
+      if (!query.trim()) return false;
+      const lower = query.toLowerCase();
+      const match = [...BUILTIN_APPS, ...customApps].find((a) => a.title.toLowerCase().includes(lower));
+      if (match) {
+        openApp(match.id);
+        return true;
+      } else {
+        openApp("browser", { maximize: true });
+        navigateTab(getActiveTab(), query);
+        return true;
+      }
+    }
+
+    const deskSearchForm = document.getElementById("deskSearchForm");
+    const deskSearchInput = document.getElementById("deskSearchInput");
+    const deskSearchClear = document.getElementById("deskSearchClear");
+
+    deskSearchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = deskSearchInput.value.trim();
+      if (!q) return;
+      if (performSearch(q)) {
+        deskSearchInput.value = "";
+        deskSearchForm.classList.remove("has-result");
+      }
+    });
+
+    deskSearchInput.addEventListener("input", () => {
+      const hasValue = deskSearchInput.value.trim().length > 0;
+      deskSearchForm.classList.toggle("has-result", hasValue);
+    });
+
+    deskSearchClear.addEventListener("click", () => {
+      deskSearchInput.value = "";
+      deskSearchInput.focus();
+      deskSearchForm.classList.remove("has-result");
+    });
+
+    // ===== Keyboard Shortcuts =====
+    function closeActiveModal() {
+      if (addAppModal.classList.contains("open")) {
+        addAppModal.classList.remove("open");
+        activeModal = null;
+        return true;
+      }
+      if (authModal.classList.contains("open")) {
+        authModal.classList.remove("open");
+        activeModal = null;
+        return true;
+      }
+      return false;
+    }
+
+    document.addEventListener("keydown", (e) => {
+      // / to focus desktop search
+      if (e.key === "/" && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA" && !activeModal) {
+        e.preventDefault();
+        deskSearchInput.focus();
+        return;
+      }
+      // Esc to close modals
+      if (e.key === "Escape") {
+        if (closeActiveModal()) {
+          e.preventDefault();
+          return;
+        }
+        if (document.activeElement === deskSearchInput) {
+          deskSearchInput.value = "";
+          deskSearchForm.classList.remove("has-result");
+          e.preventDefault();
+          return;
+        }
+      }
+    });
 
     // ===== Blob Launcher =====
     const blobBtn = document.getElementById("blobBtn");

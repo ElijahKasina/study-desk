@@ -1,5 +1,7 @@
 node_modules/
 public/CNAME
+.agent-bridge/
+published-175.json
 .env
 .env.*
 .DS_Store
