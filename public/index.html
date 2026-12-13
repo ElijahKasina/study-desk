@@ -929,16 +929,31 @@
 
     <!-- LINKS -->
     <div id="tpl-links" style="display:flex;flex-direction:column;flex:1;min-height:0;">
-      <div class="sub-header">
-        <div class="search-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="linksSearch" type="text" placeholder="Filter 175 mirror domains..." />
+      <div id="linksLocked" style="display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;">
+        <div style="width:52px;height:52px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-strong);display:grid;place-items:center;color:var(--steam);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </div>
-        <button class="btn" id="copyAllLinksBtn">Copy All 175</button>
+        <h2 style="font-size:17px;">Account Required for Mirror Links</h2>
+        <p style="font-size:12.5px;color:var(--text-2);max-width:340px;line-height:1.5;">
+          Create a free StudyDesk account (username &amp; password) to unlock all 175 live full-site mirror links.
+        </p>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button type="button" class="btn solid" id="linksSignupBtn">Sign Up Free</button>
+          <button type="button" class="btn" id="linksLoginBtn">Log In</button>
+        </div>
       </div>
-      <div class="scroll-body">
-        <div class="count-line" id="linksCount">Loading mirrors...</div>
-        <div class="links-list" id="linksList"></div>
+      <div id="linksUnlocked" style="display:none;flex-direction:column;flex:1;min-height:0;">
+        <div class="sub-header">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="linksSearch" type="text" placeholder="Filter 175 mirror domains..." />
+          </div>
+          <button class="btn" id="copyAllLinksBtn">Copy All 175</button>
+        </div>
+        <div class="scroll-body">
+          <div class="count-line" id="linksCount">Loading mirrors...</div>
+          <div class="links-list" id="linksList"></div>
+        </div>
       </div>
     </div>
 
@@ -1141,6 +1156,7 @@
       if (chatWs && chatWs.readyState === 1 && authToken) {
         chatWs.send(JSON.stringify({ type: "auth", token: authToken }));
       }
+      refreshLinksGate();
     }
 
     document.querySelectorAll("[data-auth-mode]").forEach((t) => {
@@ -1152,11 +1168,16 @@
       });
     });
 
-    function openAuthModal() {
+    function openAuthModal(defaultMode = "login") {
+      authMode = defaultMode;
+      document.querySelectorAll("[data-auth-mode]").forEach((x) => x.classList.toggle("active", x.dataset.authMode === authMode));
+      authSubmitBtn.textContent = authMode === "signup" ? "Create Account" : "Log In";
       authErr.classList.remove("show");
       authModal.classList.add("open");
       authUser.focus();
     }
+    document.getElementById("linksSignupBtn").addEventListener("click", () => openAuthModal("signup"));
+    document.getElementById("linksLoginBtn").addEventListener("click", () => openAuthModal("login"));
     accountBtn.addEventListener("click", () => {
       if (currentUser) openApp("settings");
       else openAuthModal();
@@ -1308,7 +1329,7 @@
       } else if (id === "games") {
         if (!gamesRendered) { renderGames(); gamesRendered = true; }
       } else if (id === "links") {
-        if (!linksLoaded) { loadMirrors(); linksLoaded = true; }
+        refreshLinksGate();
       } else if (id === "ai") {
         const f = document.getElementById("aiFrame");
         if (!f.dataset.loaded) { f.src = "/studio/index.html?tab=ai"; f.dataset.loaded = "1"; }
@@ -2071,8 +2092,10 @@
       document.getElementById("nativeChatShell").style.display = "flex";
     });
 
-    // ===== Mirror Links (Lazy-loaded on open!) =====
+    // ===== Mirror Links (Account-Gated) =====
     let MIRROR_DOMAINS = [];
+    const linksLocked = document.getElementById("linksLocked");
+    const linksUnlocked = document.getElementById("linksUnlocked");
     const linksList = document.getElementById("linksList");
     const linksCount = document.getElementById("linksCount");
     const linksSearch = document.getElementById("linksSearch");
@@ -2103,10 +2126,32 @@
       const items = getFilteredLinks();
       try { await navigator.clipboard.writeText(items.map((x) => x.url).join("\n")); copyAllLinksBtn.textContent = `Copied ${items.length}`; setTimeout(() => { copyAllLinksBtn.textContent = `Copy All ${MIRROR_DOMAINS.length}`; }, 1400); } catch {}
     });
-    function loadMirrors() {
-      fetch("/mirrors.json").then((r) => r.json()).then((list) => {
-        if (Array.isArray(list)) { MIRROR_DOMAINS = list; copyAllLinksBtn.textContent = `Copy All ${list.length}`; renderLinks(); }
-      }).catch(() => { linksCount.textContent = "Failed to load mirror list"; });
+    function refreshLinksGate() {
+      if (!authToken || !currentUser) {
+        MIRROR_DOMAINS = [];
+        linksLoaded = false;
+        linksLocked.style.display = "flex";
+        linksUnlocked.style.display = "none";
+        return;
+      }
+      linksLocked.style.display = "none";
+      linksUnlocked.style.display = "flex";
+      if (!linksLoaded) {
+        linksLoaded = true;
+        linksCount.textContent = "Loading your 175 mirrors...";
+        fetch(API_BASE + "/api/mirrors", { headers: { Authorization: "Bearer " + authToken } })
+          .then((r) => { if (!r.ok) throw new Error("Auth required"); return r.json(); })
+          .then((data) => {
+            const list = Array.isArray(data?.mirrors) ? data.mirrors : [];
+            MIRROR_DOMAINS = list;
+            copyAllLinksBtn.textContent = `Copy All ${list.length}`;
+            renderLinks();
+          })
+          .catch(() => {
+            linksLoaded = false;
+            linksCount.textContent = "Could not load mirrors. Try signing in again.";
+          });
+      }
     }
 
     // ===== Settings Controls =====

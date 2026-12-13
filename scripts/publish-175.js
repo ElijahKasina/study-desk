@@ -12,7 +12,7 @@ const surgeCmd = process.platform === "win32" ? "surge.cmd" : "surge";
 try { fs.unlinkSync(path.join(pubDir, "CNAME")); } catch {}
 
 const domains = JSON.parse(fs.readFileSync(mirrorsFile, "utf8"));
-fs.writeFileSync(pubMirrorsFile, JSON.stringify(domains, null, 2));
+try { fs.unlinkSync(pubMirrorsFile); } catch {}
 
 let doneSet = new Set();
 if (fs.existsSync(stateFile)) {

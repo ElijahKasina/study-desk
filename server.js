@@ -167,6 +167,19 @@ app.post("/api/auth/sync", express.json({ limit: "256kb" }), (req, res) => {
   res.json({ ok: true, data: user.data });
 });
 
+let cachedMirrors = [];
+try {
+  cachedMirrors = JSON.parse(fs.readFileSync(path.join(__dirname, "mirrors.json"), "utf8"));
+} catch {}
+
+app.get("/api/mirrors", (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) {
+    return res.status(401).json({ error: "Sign up or log in to a StudyDesk account to view mirror links." });
+  }
+  res.json({ mirrors: cachedMirrors });
+});
+
 // ========== NVIDIA NIM AI RELAY ==========
 const AI_FALLBACK_MODELS = [
   "nvidia/nemotron-3-ultra-550b-a55b",
