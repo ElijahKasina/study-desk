@@ -2,9 +2,12 @@ const dns = require("dns");
 dns.setDefaultResultOrder("ipv4first");
 const http = require("http");
 const https = require("https");
-const express = require("express");
+const crypto = require("crypto");
+const fs = require("fs");
 const path = require("path");
 const { Readable } = require("stream");
+const express = require("express");
+const { WebSocketServer } = require("ws");
 const { server: wisp } = require("@mercuryworkshop/wisp-js/server");
 
 const app = express();
@@ -19,6 +22,152 @@ app.use((req, res, next) => {
   next();
 });
 
+// ========== STUDYDESK ACCOUNTS & SYNC ==========
+const DATA_FILE = path.join("/tmp", "studydesk-store.json");
+const TOKEN_SECRET = process.env.AUTH_SECRET || process.env.NVIDIA_API_KEY || "studydesk-local-secret-v1";
+
+let store = {
+  users: {}, // usernameLower -> { username, salt, hash, color, createdAt, data: { customApps: [], prefs: {} } }
+  channels: {
+    general: [],
+    gaming: [],
+    minecraft: [],
+    "geometry-dash": [],
+    homework: [],
+    "off-topic": [],
+  },
+};
+
+function loadStore() {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+      if (parsed && parsed.users) store.users = parsed.users;
+      if (parsed && parsed.channels) store.channels = { ...store.channels, ...parsed.channels };
+    }
+  } catch (e) {
+    console.error("Failed to load store:", e.message);
+  }
+}
+loadStore();
+
+let saveTimer = null;
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try {
+      fs.writeFileSync(DATA_FILE, JSON.stringify(store));
+    } catch {}
+  }, 500);
+}
+
+function hashPassword(password, salt) {
+  return crypto.scryptSync(password, salt, 32).toString("hex");
+}
+
+function signToken(username) {
+  const payload = Buffer.from(JSON.stringify({ u: username, iat: Date.now() })).toString("base64url");
+  const sig = crypto.createHmac("sha256", TOKEN_SECRET).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function verifyToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const expected = crypto.createHmac("sha256", TOKEN_SECRET).update(parts[0]).digest("base64url");
+  if (parts[1] !== expected) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    return parsed?.u || null;
+  } catch {
+    return null;
+  }
+}
+
+function getAuthUser(req) {
+  const auth = req.headers.authorization || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const username = verifyToken(token);
+  if (!username) return null;
+  const rec = store.users[username.toLowerCase()];
+  return rec || null;
+}
+
+const AVATAR_COLORS = ["#1a9fff", "#5865f2", "#22c55e", "#f59e0b", "#ec4899", "#a855f7", "#06b6d4", "#ef4444"];
+
+app.post("/api/auth/signup", express.json({ limit: "64kb" }), (req, res) => {
+  const rawUser = String(req.body?.username || "").trim();
+  const password = String(req.body?.password || "");
+  if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(rawUser)) {
+    return res.status(400).json({ error: "Username must be 3-20 characters (letters, numbers, _ . -)." });
+  }
+  if (password.length < 4 || password.length > 100) {
+    return res.status(400).json({ error: "Password must be at least 4 characters." });
+  }
+  const key = rawUser.toLowerCase();
+  if (store.users[key]) {
+    return res.status(409).json({ error: "Username is already taken." });
+  }
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = hashPassword(password, salt);
+  const color = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
+  const user = {
+    username: rawUser,
+    salt,
+    hash,
+    color,
+    createdAt: Date.now(),
+    data: { customApps: [], prefs: {} },
+  };
+  store.users[key] = user;
+  scheduleSave();
+  res.json({
+    token: signToken(user.username),
+    user: { username: user.username, color: user.color, data: user.data },
+  });
+});
+
+app.post("/api/auth/login", express.json({ limit: "64kb" }), (req, res) => {
+  const rawUser = String(req.body?.username || "").trim();
+  const password = String(req.body?.password || "");
+  const user = store.users[rawUser.toLowerCase()];
+  if (!user) {
+    return res.status(401).json({ error: "Invalid username or password." });
+  }
+  const hash = hashPassword(password, user.salt);
+  if (hash !== user.hash) {
+    return res.status(401).json({ error: "Invalid username or password." });
+  }
+  res.json({
+    token: signToken(user.username),
+    user: { username: user.username, color: user.color, data: user.data || { customApps: [], prefs: {} } },
+  });
+});
+
+app.get("/api/auth/me", (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) return res.status(401).json({ error: "Not signed in." });
+  res.json({
+    user: { username: user.username, color: user.color, data: user.data || { customApps: [], prefs: {} } },
+  });
+});
+
+app.post("/api/auth/sync", express.json({ limit: "256kb" }), (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) return res.status(401).json({ error: "Not signed in." });
+  if (req.body && typeof req.body === "object") {
+    user.data = {
+      customApps: Array.isArray(req.body.customApps) ? req.body.customApps.slice(0, 60) : user.data?.customApps || [],
+      prefs: req.body.prefs && typeof req.body.prefs === "object" ? req.body.prefs : user.data?.prefs || {},
+    };
+    scheduleSave();
+  }
+  res.json({ ok: true, data: user.data });
+});
+
+// ========== NVIDIA NIM AI RELAY ==========
 const AI_FALLBACK_MODELS = [
   "nvidia/nemotron-3-ultra-550b-a55b",
   "poolside/laguna-xs-2.1",
@@ -26,7 +175,6 @@ const AI_FALLBACK_MODELS = [
   "nvidia/nemotron-3.5-lightning-30b-a3b",
 ];
 
-// Secure NVIDIA NIM OpenAI-compatible relay (/ai/v1/*) with automatic fallback on DEGRADED/410/404 models
 app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) => {
   try {
     const clientAuth = req.headers.authorization;
@@ -93,7 +241,6 @@ app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) 
           console.log(`[ai-relay] Model ${m} failed (${upstream.status}), falling back...`);
           continue;
         }
-        // Non-degraded 400 (e.g. bad payload): return as-is
         res.status(upstream.status);
         const ct = upstream.headers.get("content-type");
         if (ct) res.setHeader("Content-Type", ct);
@@ -119,6 +266,7 @@ app.use("/ai/v1", express.raw({ type: "*/*", limit: "10mb" }), async (req, res) 
   }
 });
 
+// ========== GEOMETRY DASH IPv4 RELAY ==========
 function httpRequestIPv4(targetUrl, method, headers, bodyBuf, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
     const u = new URL(targetUrl);
@@ -162,16 +310,13 @@ function httpRequestIPv4(targetUrl, method, headers, bodyBuf, redirectsLeft = 5)
         });
       }
     );
-    r.on("timeout", () => {
-      r.destroy(new Error("Upstream timeout"));
-    });
+    r.on("timeout", () => r.destroy(new Error("Upstream timeout")));
     r.on("error", reject);
     if (bodyBuf && bodyBuf.length > 0) r.write(bodyBuf);
     r.end();
   });
 }
 
-// Geometry Dash online levels / songs relay (/gd-proxy?url=...)
 app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, res) => {
   const t0 = Date.now();
   try {
@@ -188,9 +333,7 @@ app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, re
     } else if (req.headers["content-type"]) {
       headers["Content-Type"] = req.headers["content-type"];
     }
-    if (req.headers.range) {
-      headers["Range"] = req.headers.range;
-    }
+    if (req.headers.range) headers["Range"] = req.headers.range;
     headers["User-Agent"] = isBoomlings
       ? ""
       : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
@@ -204,15 +347,6 @@ app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, re
 
     const upstream = await httpRequestIPv4(rawTarget, req.method, headers, bodyBuf);
     const buf = upstream.body;
-    const safeBodyPreview =
-      isBoomlings && bodyBuf
-        ? bodyBuf.toString("utf8").replace(/(gjp2?|password)=[^&]*/gi, "$1=***").slice(0, 260)
-        : "";
-    console.log(
-      `[gd-proxy] ${req.method} ${rawTarget} body=${bodyBuf ? bodyBuf.length : 0} -> ${upstream.status} (${buf.length}B, ${Date.now() - t0}ms)` +
-      (buf.length <= 64 ? ` resp=${JSON.stringify(buf.toString("utf8"))} reqBody=${JSON.stringify(safeBodyPreview)}` : "")
-    );
-
     res.status(upstream.status);
     if (upstream.headers["content-type"]) res.setHeader("Content-Type", upstream.headers["content-type"]);
     if (upstream.headers["content-range"]) res.setHeader("Content-Range", upstream.headers["content-range"]);
@@ -221,22 +355,172 @@ app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, re
     res.send(buf);
   } catch (err) {
     console.error(`[gd-proxy] ERR (${Date.now() - t0}ms):`, err.message);
-    if (!res.headersSent) {
-      res.status(502).send("GD proxy error: " + err.message);
-    }
+    if (!res.headersSent) res.status(502).send("GD proxy error: " + err.message);
   }
 });
 
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/health", (req, res) => {
-  res.json({ ok: true, service: "study-desk-wisp-ai", aiConfigured: Boolean(process.env.NVIDIA_API_KEY) });
+  res.json({
+    ok: true,
+    service: "study-desk-os-backend",
+    aiConfigured: Boolean(process.env.NVIDIA_API_KEY),
+    users: Object.keys(store.users).length,
+  });
+});
+
+// ========== REAL-TIME DISCORD-STYLE CHAT WEBSOCKET (/chat-ws) ==========
+const chatWss = new WebSocketServer({ noServer: true });
+const chatClients = new Set();
+
+function broadcastChat(payload) {
+  const raw = JSON.stringify(payload);
+  for (const ws of chatClients) {
+    if (ws.readyState === 1) ws.send(raw);
+  }
+}
+
+function getOnlineMembers() {
+  const map = new Map();
+  for (const ws of chatClients) {
+    if (ws.readyState === 1 && ws.user) {
+      map.set(ws.user.username.toLowerCase(), {
+        username: ws.user.username,
+        color: ws.user.color,
+        channel: ws.channel || "general",
+      });
+    }
+  }
+  return Array.from(map.values());
+}
+
+chatWss.on("connection", (ws) => {
+  ws.user = { username: "Guest-" + Math.floor(1000 + Math.random() * 9000), color: "#64748b", guest: true };
+  ws.channel = "general";
+  chatClients.add(ws);
+
+  ws.send(JSON.stringify({
+    type: "init",
+    channels: Object.keys(store.channels),
+    history: store.channels,
+    members: getOnlineMembers(),
+  }));
+  broadcastChat({ type: "members", members: getOnlineMembers() });
+
+  ws.on("message", (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString("utf8")); } catch { return; }
+    if (!msg || typeof msg !== "object") return;
+
+    if (msg.type === "auth") {
+      const uname = verifyToken(msg.token);
+      if (uname && store.users[uname.toLowerCase()]) {
+        const rec = store.users[uname.toLowerCase()];
+        ws.user = { username: rec.username, color: rec.color, guest: false };
+      } else if (msg.guestName && typeof msg.guestName === "string") {
+        const clean = msg.guestName.trim().slice(0, 20);
+        if (clean) ws.user = { username: clean, color: "#94a3b8", guest: true };
+      }
+      broadcastChat({ type: "members", members: getOnlineMembers() });
+      return;
+    }
+
+    if (msg.type === "join" && typeof msg.channel === "string") {
+      const ch = msg.channel.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
+      if (ch && store.channels[ch]) {
+        ws.channel = ch;
+        broadcastChat({ type: "members", members: getOnlineMembers() });
+      }
+      return;
+    }
+
+    if (msg.type === "create_channel" && typeof msg.name === "string") {
+      const ch = msg.name.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
+      if (ch && !store.channels[ch] && Object.keys(store.channels).length < 20) {
+        store.channels[ch] = [];
+        scheduleSave();
+        broadcastChat({ type: "channels", channels: Object.keys(store.channels) });
+      }
+      return;
+    }
+
+    if (msg.type === "typing") {
+      const ch = store.channels[msg.channel] ? msg.channel : ws.channel;
+      broadcastChat({ type: "typing", channel: ch, username: ws.user.username });
+      return;
+    }
+
+    if (msg.type === "message") {
+      const ch = store.channels[msg.channel] ? msg.channel : ws.channel;
+      const text = String(msg.text || "").trim().slice(0, 1000);
+      const imageUrl = typeof msg.imageUrl === "string" && /^https?:\/\//i.test(msg.imageUrl.trim())
+        ? msg.imageUrl.trim().slice(0, 500)
+        : null;
+      if (!text && !imageUrl) return;
+
+      const replyTo =
+        msg.replyTo && typeof msg.replyTo === "object"
+          ? {
+              id: String(msg.replyTo.id || ""),
+              username: String(msg.replyTo.username || "").slice(0, 24),
+              text: String(msg.replyTo.text || "").slice(0, 100),
+            }
+          : null;
+
+      const entry = {
+        id: crypto.randomBytes(6).toString("hex"),
+        channel: ch,
+        username: ws.user.username,
+        color: ws.user.color,
+        verified: !ws.user.guest,
+        text,
+        imageUrl,
+        replyTo,
+        reactions: {},
+        ts: Date.now(),
+      };
+      store.channels[ch].push(entry);
+      if (store.channels[ch].length > 100) store.channels[ch].shift();
+      scheduleSave();
+      broadcastChat({ type: "message", message: entry });
+      return;
+    }
+
+    if (msg.type === "react" && typeof msg.channel === "string" && typeof msg.id === "string" && typeof msg.emoji === "string") {
+      const list = store.channels[msg.channel];
+      if (!list) return;
+      const target = list.find((m) => m.id === msg.id);
+      if (!target) return;
+      const emoji = msg.emoji.slice(0, 8);
+      if (!target.reactions) target.reactions = {};
+      if (!Array.isArray(target.reactions[emoji])) target.reactions[emoji] = [];
+      const u = ws.user.username;
+      const idx = target.reactions[emoji].indexOf(u);
+      if (idx >= 0) target.reactions[emoji].splice(idx, 1);
+      else target.reactions[emoji].push(u);
+      if (target.reactions[emoji].length === 0) delete target.reactions[emoji];
+      scheduleSave();
+      broadcastChat({ type: "reaction", channel: msg.channel, id: target.id, reactions: target.reactions });
+    }
+  });
+
+  ws.on("close", () => {
+    chatClients.delete(ws);
+    broadcastChat({ type: "members", members: getOnlineMembers() });
+  });
 });
 
 const server = app.listen(PORT, "0.0.0.0", () => {
-  console.log(`StudyDesk Wisp + AI server running at http://0.0.0.0:${PORT}`);
+  console.log(`StudyDesk OS backend running at http://0.0.0.0:${PORT}`);
 });
 
 server.on("upgrade", (req, socket, head) => {
-  wisp.routeRequest(req, socket, head);
+  if (req.url && req.url.startsWith("/chat-ws")) {
+    chatWss.handleUpgrade(req, socket, head, (ws) => {
+      chatWss.emit("connection", ws, req);
+    });
+  } else {
+    wisp.routeRequest(req, socket, head);
+  }
 });
