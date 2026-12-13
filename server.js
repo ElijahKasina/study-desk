@@ -1,3 +1,5 @@
+const dns = require("dns");
+dns.setDefaultResultOrder("ipv4first");
 const express = require("express");
 const path = require("path");
 const { Readable } = require("stream");
@@ -98,13 +100,16 @@ app.all("/gd-proxy", express.raw({ type: "*/*", limit: "25mb" }), async (req, re
       signal: AbortSignal.timeout(15000),
     };
     if (req.method !== "GET" && req.method !== "HEAD" && req.body && req.body.length > 0) {
-      fetchOpts.body = req.body;
+      fetchOpts.body = isBoomlings
+        ? req.body.toString("utf8").replace(/\0+$/g, "")
+        : req.body;
     }
 
     const upstream = await fetch(rawTarget, fetchOpts);
     const buf = Buffer.from(await upstream.arrayBuffer());
     console.log(
-      `[gd-proxy] ${req.method} ${rawTarget} body=${req.body?.length || 0} -> ${upstream.status} (${buf.length}B, ${Date.now() - t0}ms)`
+      `[gd-proxy] ${req.method} ${rawTarget} body=${req.body?.length || 0} -> ${upstream.status} (${buf.length}B, ${Date.now() - t0}ms)` +
+      (buf.length <= 64 ? ` resp=${JSON.stringify(buf.toString("utf8"))}` : "")
     );
 
     res.status(upstream.status);
