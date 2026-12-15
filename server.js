@@ -115,7 +115,7 @@ function getAuthUser(req) {
 
 const AVATAR_COLORS = ["#1a9fff", "#5865f2", "#22c55e", "#f59e0b", "#ec4899", "#a855f7", "#06b6d4", "#ef4444"];
 
-app.post("/api/auth/signup", express.json({ limit: "64kb" }), (req, res) => {
+app.post("/api/auth/signup", express.json({ limit: "64kb", type: ["application/json", "text/plain"] }), (req, res) => {
   const rawUser = String(req.body?.username || "").trim();
   const password = String(req.body?.password || "");
   if (!/^[a-zA-Z0-9_.-]{3,20}$/.test(rawUser)) {
@@ -147,7 +147,7 @@ app.post("/api/auth/signup", express.json({ limit: "64kb" }), (req, res) => {
   });
 });
 
-app.post("/api/auth/login", express.json({ limit: "64kb" }), (req, res) => {
+app.post("/api/auth/login", express.json({ limit: "64kb", type: ["application/json", "text/plain"] }), (req, res) => {
   const rawUser = String(req.body?.username || "").trim();
   const password = String(req.body?.password || "");
   const key = rawUser.toLowerCase();
@@ -173,7 +173,7 @@ app.get("/api/auth/me", (req, res) => {
   });
 });
 
-app.post("/api/auth/sync", express.json({ limit: "256kb" }), (req, res) => {
+app.post("/api/auth/sync", express.json({ limit: "256kb", type: ["application/json", "text/plain"] }), (req, res) => {
   const user = getAuthUser(req);
   if (!user) return res.status(401).json({ error: "Not signed in." });
   if (req.body && typeof req.body === "object") {
@@ -239,7 +239,7 @@ app.get("/api/suggestions", (req, res) => {
   res.json({ suggestions: sorted.map((s) => sanitizeSuggestionPublic(s, voterId)) });
 });
 
-app.post("/api/suggestions", express.json({ limit: "32kb" }), (req, res) => {
+app.post("/api/suggestions", express.json({ limit: "32kb", type: ["application/json", "text/plain"] }), (req, res) => {
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
   const now = Date.now();
   const recent = (suggestionSubmitLog.get(ip) || []).filter((t) => now - t < 5 * 60 * 1000);
@@ -289,7 +289,7 @@ app.post("/api/suggestions", express.json({ limit: "32kb" }), (req, res) => {
   res.status(201).json({ suggestion: sanitizeSuggestionPublic(item, voterId) });
 });
 
-app.post("/api/suggestions/:id/vote", express.json({ limit: "8kb" }), (req, res) => {
+app.post("/api/suggestions/:id/vote", express.json({ limit: "8kb", type: ["application/json", "text/plain"] }), (req, res) => {
   const id = String(req.params.id || "").trim();
   const voterId = String(req.body?.voterId || "").trim().slice(0, 64) ||
     String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "anon").split(",")[0].trim();

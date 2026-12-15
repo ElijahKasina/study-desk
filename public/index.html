@@ -1624,7 +1624,7 @@
       if (currentUser) openApp("settings");
       else openAuthModal();
     });
-    settingsLoginBtn.addEventListener("click", openAuthModal);
+    settingsLoginBtn.addEventListener("click", () => openAuthModal("login"));
     document.getElementById("closeAuth").addEventListener("click", () => { authModal.classList.remove("open"); activeModal = null; });
     document.getElementById("cancelAuth").addEventListener("click", () => { authModal.classList.remove("open"); activeModal = null; });
     settingsLogoutBtn.addEventListener("click", () => {
@@ -1638,14 +1638,28 @@
       e.preventDefault();
       authErr.classList.remove("show");
       authSubmitBtn.disabled = true;
+      const endpoint = API_BASE + (authMode === "signup" ? "/api/auth/signup" : "/api/auth/login");
+      const payload = JSON.stringify({ username: authUser.value.trim(), password: authPass.value });
       try {
-        const res = await fetch(API_BASE + (authMode === "signup" ? "/api/auth/signup" : "/api/auth/login"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: authUser.value.trim(), password: authPass.value }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Auth failed");
+        let res;
+        try {
+          // Use text/plain to avoid CORS preflight failures on strict networks/extensions
+          res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body: payload,
+          });
+        } catch (firstErr) {
+          // Automatic retry once on transient network hiccup
+          await new Promise((r) => setTimeout(r, 600));
+          res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body: payload,
+          });
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Auth failed (${res.status})`);
         authToken = data.token;
         localStorage.setItem(AUTH_TOKEN_KEY, authToken);
         currentUser = data.user;
@@ -1663,7 +1677,9 @@
         authPass.value = "";
         updateAccountUI();
       } catch (err) {
-        authErr.textContent = err.message;
+        authErr.textContent = err.message === "Failed to fetch"
+          ? "Could not reach the StudyDesk server. Hard-refresh (Ctrl+Shift+R) or check if *.up.railway.app is blocked on your network."
+          : err.message;
         authErr.classList.add("show");
       } finally {
         authSubmitBtn.disabled = false;
