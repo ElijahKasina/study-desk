@@ -6,18 +6,20 @@
   <title>English &amp; Math Learning</title>
   <style>
     :root {
-      --bg: #0b0f15;
-      --bg-2: #111722;
-      --surface: #141c27;
-      --surface-2: #1b2534;
-      --surface-3: #243246;
-      --border: #1f2b3c;
-      --border-strong: #2f425a;
+      /* ===== Modern Glassmorphic Theme (Inspired by Arc, Linear, Raycast) ===== */
+      --accent: #3b82f6;
+      --accent-hover: #6366f1;
+      --bg: #09090b;
+      --bg-2: #111827;
+      --surface: rgba(24, 24, 27, 0.7);
+      --surface-2: rgba(24, 24, 27, 0.9);
+      --border: rgba(156, 163, 175, 0.3);
+      --border-strong: rgba(156, 163, 175, 0.5);
       --steam: #1a9fff;
       --steam-hover: #38b0ff;
-      --text: #eef3f9;
-      --text-2: #9eb0c7;
-      --text-3: #687a93;
+      --text: #f8fafc;
+      --text-2: #cbd5e1;
+      --text-3: #94a3b8;
       --ok: #22c55e;
       --warn: #eab308;
       --err: #ef4444;
@@ -41,23 +43,30 @@
     }
     button, input, select { font-family: inherit; }
 
-    /* ===== SteamOS Desktop Shell (Zero backdrop-filter for maximum FPS) ===== */
+    /* ===== Deep Obsidian Background with Radial Glow ===== */
     .desktop {
       position: relative;
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      background-color: #0e141b;
-      background-size: cover;
-      background-position: center;
+      background: linear-gradient(135deg, #09090b 0%, #111827 40%, #0f172a 100%);
     }
-    .desktop.wp-steamos { background-image: linear-gradient(155deg, #162233 0%, #0e141b 55%, #121a26 100%); }
-    .desktop.wp-obsidian { background-color: #0b0e13; }
+    .desktop::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+                  radial-gradient(circle at 70% 30%, rgba(99, 102, 241, 0.06) 0%, transparent 40%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    .desktop.wp-steamos { background-image: linear-gradient(155deg, #162233 0%, #09090b 55%, #121a26 100%); }
+    .desktop.wp-obsidian { background-color: #09090b; }
     .desktop.wp-forest { background-image: linear-gradient(150deg, #10201d 0%, #0a1210 55%, #122420 100%); }
     .desktop.wp-dusk { background-image: linear-gradient(155deg, #1e1628 0%, #0e1018 55%, #171928 100%); }
     .desktop.wp-midnight { background-image: linear-gradient(150deg, #10192b 0%, #090d16 60%, #0e1729 100%); }
 
-    /* ===== Top SteamOS Status Bar ===== */
+    /* ===== Modern Glassmorphic Topbar ===== */
     .topbar {
       position: fixed;
       top: 0;
@@ -69,9 +78,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: #10161f;
+      background: rgba(24, 24, 27, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       z-index: 90;
+      transition: background 0.2s ease;
+    }
+    .topbar::backdrop {
+      background: rgba(24, 24, 27, 0.85);
     }
     .tb-brand {
       display: flex;
@@ -82,38 +97,53 @@
       letter-spacing: -0.01em;
       color: var(--text);
       flex-shrink: 0;
+      transition: color 0.2s ease;
     }
     .tb-brand-badge {
       width: 22px;
       height: 22px;
       border-radius: 6px;
-      background: var(--steam);
-      color: #07131f;
+      background: var(--accent);
+      color: #fff;
       display: grid;
       place-items: center;
       font-weight: 800;
       font-size: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease;
+    }
+    .tb-brand:hover .tb-brand-badge {
+      transform: scale(1.08);
     }
     .top-search {
       flex: 1;
-      max-width: 380px;
+      max-width: 420px;
       display: flex;
       align-items: center;
-      gap: 8px;
-      height: 28px;
-      padding: 0 10px;
-      border-radius: 6px;
-      background: #0b1017;
+      gap: 10px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: rgba(24, 24, 27, 0.7);
       border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: all 0.2s ease;
     }
-    .top-search:focus-within { border-color: var(--steam); }
-    .top-search svg { width: 13.5px; height: 13.5px; color: var(--text-3); flex-shrink: 0; }
+    .top-search:focus-within {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+    .top-search svg { width: 16px; height: 16px; color: var(--text-3); flex-shrink: 0; transition: color 0.2s ease; }
+    .top-search:focus-within svg { color: var(--accent); }
     .top-search input {
       flex: 1;
       border: none;
       background: transparent;
       color: var(--text);
-      font-size: 12.5px;
+      font-size: 14px;
       outline: none;
       min-width: 0;
     }
@@ -131,28 +161,37 @@
       gap: 6px;
       height: 28px;
       padding: 0 10px;
-      border-radius: 6px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text-2);
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.15s ease;
     }
-    .top-pill:hover { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
-    .top-pill.account-btn { border-color: rgba(26, 159, 255, 0.45); color: var(--text); }
+    .top-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .top-pill.account-btn { border-color: rgba(59, 130, 246, 0.45); color: var(--text); }
     .avatar-dot {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: var(--steam);
+      background: var(--accent);
       color: #fff;
       font-size: 10px;
       font-weight: 700;
       display: grid;
       place-items: center;
       flex-shrink: 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
     }
     .top-clock {
       font-size: 12px;
@@ -160,9 +199,11 @@
       font-variant-numeric: tabular-nums;
       color: var(--text-2);
       padding: 0 4px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 6px;
     }
 
-    /* ===== SteamOS Main Library / Desktop Grid ===== */
+    /* ===== Modern Glassmorphic Desk Stage ===== */
     .desk-stage {
       position: absolute;
       top: var(--topbar-h);
@@ -170,30 +211,88 @@
       right: 0;
       bottom: var(--dock-h);
       overflow-y: auto;
-      padding: 28px 32px;
+      padding: 44px 32px 32px;
       z-index: 1;
+      background: radial-gradient(ellipse 680px 320px at 50% 110px, rgba(59, 130, 246, 0.14), transparent 72%);
     }
     .desk-search-wrap {
       position: relative;
-      max-width: 560px;
+      max-width: 580px;
       width: 100%;
-      margin: 6px auto 28px;
+      margin: 0 auto 36px;
     }
+    /* Raycast-style centered omnibox with inner search icon, ⌘K shortcut, and submit button */
     .desk-search-bar {
       width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
-      height: 46px;
-      padding: 0 14px;
-      border-radius: 10px;
-      background: #0d131c;
-      border: 1px solid var(--border-strong);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
-      transition: border-color 0.14s, background 0.14s;
+      height: 52px;
+      padding: 0 10px 0 16px;
+      border-radius: 14px;
+      background: rgba(24, 24, 27, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: all 0.2s ease;
     }
-    .desk-search-bar:focus-within { border-color: var(--steam); background: #0f1621; }
-    .desk-search-bar svg { width: 17px; height: 17px; color: var(--text-3); flex-shrink: 0; }
+    .desk-search-bar:focus-within {
+      border-color: var(--accent);
+      background: rgba(24, 24, 27, 0.88);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(59, 130, 246, 0.22);
+    }
+    .desk-search-submit {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .desk-search-submit:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .restore-bar-pill {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(24, 24, 27, 0.78);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s ease;
+    }
+    .restore-bar-pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .browser-bar-hidden .tabbar,
+    .browser-bar-hidden .toolbar { display: none !important; }
+    .browser-bar-hidden .restore-bar-pill { display: inline-flex; }
+    .desk-search-bar svg.search-icon {
+      width: 18px;
+      height: 18px;
+      color: var(--text-3);
+      flex-shrink: 0;
+      transition: color 0.2s ease;
+    }
+    .desk-search-bar:focus-within svg.search-icon { color: var(--accent); }
     .desk-search-bar input {
       flex: 1;
       border: none;
@@ -204,48 +303,53 @@
       min-width: 0;
     }
     .desk-search-bar input::placeholder { color: var(--text-3); }
+
+    /* ⌘K keyboard shortcut indicator */
     .desk-search-kbd {
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-3);
-      background: var(--surface-2);
-      border: 1px solid var(--border-strong);
-      border-radius: 5px;
-      padding: 2px 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
       line-height: 1.2;
       flex-shrink: 0;
+      transition: all 0.15s ease;
     }
-    .desk-search-bar:focus-within .desk-search-kbd,
     .desk-search-bar.has-result .desk-search-kbd { display: none; }
     .desk-search-bar .clear-btn {
       display: none;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border: none;
-      background: transparent;
+      background: rgba(255, 255, 255, 0.1);
       color: var(--text-3);
-      border-radius: 5px;
+      border-radius: 8px;
       cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
+      font-size: 14px;
+      font-weight: 600;
       flex-shrink: 0;
+      transition: all 0.15s ease;
     }
     .desk-search-bar.has-result .clear-btn { display: grid; place-items: center; }
-    .desk-search-bar .clear-btn:hover { background: var(--surface-3); color: var(--text); }
+    .desk-search-bar .clear-btn:hover { background: rgba(239, 68, 68, 0.2); color: #fff; }
 
-    /* Live Search Suggestions */
+    /* Live Search Suggestions with Glassmorphic styling */
     .desk-search-suggestions {
       position: absolute;
-      top: calc(100% + 6px);
+      top: calc(100% + 8px);
       left: 0;
       right: 0;
       background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px rgba(0, 0, 0, 0.55);
-      max-height: 260px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      max-height: 280px;
       overflow-y: auto;
-      padding: 4px;
+      padding: 6px 0;
       z-index: 100;
       display: none;
     }
@@ -258,13 +362,17 @@
       text-align: left;
       display: flex;
       align-items: center;
-      padding: 9px 10px;
-      border-radius: 7px;
+      padding: 10px 16px;
+      border-radius: 8px;
       cursor: pointer;
-      gap: 10px;
+      gap: 12px;
+      transition: all 0.12s ease;
     }
     .desk-search-suggestion-item:hover,
-    .desk-search-suggestion-item.active { background: var(--surface-2); }
+    .desk-search-suggestion-item.active {
+      background: var(--surface-2);
+      transform: translateX(4px);
+    }
     .desk-search-suggestion-name {
       flex: 1;
       font-size: 13px;
@@ -283,16 +391,17 @@
       background-size: contain;
       background-repeat: no-repeat;
       background-position: center;
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
     }
     .desk-search-icon.web {
-      background-image: url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 14 14' fill='currentColor' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='7' cy='7' r='5.5' stroke='%23ccc' stroke-width='1.5' fill='none'/%3E%3Cline x1='3.5' y1='3.5' x2='10.5' y2='10.5' stroke='%23ccc' stroke-width='1.5'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='currentColor' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='5' stroke='%2364748b' stroke-width='1.2' fill='none'/%3E%3Cline x1='14' y1='14' x2='11.5' y2='11.5' stroke='%2364748b' stroke-width='1.2'/%3E%3C/svg%3E");
     }
     .desk-search-icon.app {
-      background-image: url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 14 14' fill='currentColor' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='3' y='3' width='8' height='8' rx='1' fill='%23ccc'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' fill='currentColor' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='4' y='4' width='8' height='8' rx='1' fill='%2364748b'/%3E%3C/svg%3E");
     }
 
+    /* Bento-style greeting with modern styling */
     .desk-greeting {
       display: flex;
       align-items: flex-end;
@@ -304,14 +413,18 @@
       margin-right: auto;
     }
     .desk-greeting h1 {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.02em;
+      background: linear-gradient(to right, var(--text), var(--text-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
     .desk-greeting p {
-      font-size: 12.5px;
+      font-size: 13.5px;
       color: var(--text-3);
-      margin-top: 3px;
+      margin-top: 4px;
     }
     .app-shelf {
       display: grid;
@@ -810,6 +923,140 @@
     .modal-tab.active { background: var(--steam); color: #05131f; }
     .err-msg { font-size: 12px; color: #fca5a5; display: none; }
     .err-msg.show { display: block; }
+
+    /* ===== Browser Progress Bar ===== */
+    .browser-progress {
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), #34d399);
+      width: 0%;
+      transition: width 0.2s ease;
+      flex-shrink: 0;
+    }
+    .browser-progress.indeterminate {
+      animation: progress-indeterminate 1.5s ease-in-out infinite;
+    }
+    .browser-progress.hidden {
+      height: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    @keyframes progress-indeterminate {
+      0% { width: 0%; }
+      50% { width: 70%; }
+      100% { width: 100%; }
+    }
+
+    /* ===== Collapsible Toolbar ===== */
+    .toolbar.collapsed {
+      padding: 4px 8px;
+      justify-content: center;
+      min-height: 32px !important;
+    }
+    .toolbar.collapsed .address-form {
+      display: none;
+    }
+    .toolbar.collapsed .homeBtn {
+      display: none;
+    }
+    .toolbar.collapsed .toggleBarBtn {
+      display: grid;
+    }
+
+    /* ===== Frosted-glass Settings Drawer ===== */
+    .settings-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 16, 0.7);
+      display: none;
+      z-index: 300;
+    }
+    .settings-drawer-backdrop.open {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .settings-drawer {
+      width: 360px;
+      max-width: 90vw;
+      background: var(--surface);
+      border-radius: 16px 0 0 0;
+      border: 1px solid var(--border);
+      box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sd-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .sd-header h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+    }
+    .settings-wrap {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* Preset buttons in settings */
+    .preset-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+
+    /* Theme palette buttons */
+    .theme-palettes {
+      display: flex;
+      gap: 8px;
+    }
+    .theme-swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+    .theme-swatch:hover {
+      transform: scale(1.1);
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    .theme-swatch.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4);
+    }
+
+    /* Preset cloaking buttons */
+    .preset-cloaks {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Hide collapsible toolbar button by default, show when collapsed */
+    #toggleBarBtn[style*="display:none"] {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -828,6 +1075,7 @@
 
       <div class="topbar-right">
         <button class="top-pill" id="topAddAppBtn" title="Add any website as an app">+ Add App</button>
+        <button class="top-pill" id="topSettingsBtn" title="Settings">&#9881;</button>
         <button class="top-pill" id="trayNetBtn" title="Network Settings">
           <span class="status-dot" id="trayDot"></span>
           <span id="trayNetText">Wisp</span>
@@ -840,20 +1088,21 @@
 
     <!-- SteamOS Library / Desktop Shelf -->
     <main class="desk-stage" id="deskStage">
+      <div class="desk-greeting" style="justify-content:center;text-align:center;margin-bottom:20px;">
+        <div>
+          <h1 id="greetingTitle" style="font-size:28px;letter-spacing:-0.03em;">StudyDesk</h1>
+          <p id="greetingSub" style="margin-top:6px;">Search the web, launch an app, or press &#8984;K anywhere.</p>
+        </div>
+      </div>
       <div class="desk-search-wrap">
         <form class="desk-search-bar" id="deskSearchForm" autocomplete="off">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="deskSearchInput" type="text" placeholder="Search apps, enter a URL, or search the web..." spellcheck="false" />
-          <span class="desk-search-kbd">/</span>
+          <span class="desk-search-kbd">&#8984;K</span>
           <button type="button" class="clear-btn" id="deskSearchClear" title="Clear">&times;</button>
+          <button type="submit" class="desk-search-submit" title="Go">Go</button>
         </form>
         <div class="desk-search-suggestions" id="deskSearchSuggestions"></div>
-      </div>
-      <div class="desk-greeting">
-        <div>
-          <h1 id="greetingTitle">Library</h1>
-          <p id="greetingSub">Launch an app, or press / to search anywhere.</p>
-        </div>
       </div>
       <div class="app-shelf" id="appShelf"></div>
     </main>
@@ -926,8 +1175,10 @@
 
   <!-- Hidden App Templates -->
   <div style="display:none" id="appTemplates">
-    <!-- BROWSER -->
+    <!-- BROWSER - Modern Arc-inspired with collapsible toolbar -->
     <div id="tpl-browser" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <!-- Animated top progress bar -->
+      <div class="browser-progress" id="browserProgressBar"></div>
       <div class="tabbar" id="tabbar">
         <button class="new-tab-btn" id="newTabBtn" title="New Tab">+</button>
       </div>
@@ -935,14 +1186,21 @@
         <button class="btn ghost icon-only" id="backBtn" title="Back">&#8592;</button>
         <button class="btn ghost icon-only" id="fwdBtn" title="Forward">&#8594;</button>
         <button class="btn ghost icon-only" id="reloadBtn" title="Reload">&#8635;</button>
-        <button class="btn ghost icon-only" id="homeBtn" title="New Tab">&#8962;</button>
+        <button class="btn ghost icon-only" id="homeBtn" title="Home">&#8962;</button>
         <form class="address-form" id="addressForm">
           <span class="status-dot" id="statusDot"></span>
           <input class="address-input" id="addressInput" type="text" autocomplete="off" spellcheck="false" placeholder="Search or enter URL" />
           <button class="go-btn" type="submit">Go</button>
         </form>
+        <button class="btn ghost icon-only" id="toggleBarBtn" title="Hide Browser Bar (100% Fullscreen)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
       </div>
       <div class="viewport" id="viewport">
+        <button type="button" class="restore-bar-pill" id="restoreBarPill" title="Show Browser Bar">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          <span>Show Bar</span>
+        </button>
         <div class="home-screen" id="homeScreen">
           <div class="home-inner">
             <form class="hero-form" id="heroForm">
@@ -1116,80 +1374,6 @@
       </div>
     </div>
 
-    <!-- SETTINGS -->
-    <div id="tpl-settings" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;">
-      <div class="settings-wrap">
-        <div class="settings-section">
-          <h3>StudyDesk Account</h3>
-          <div id="settingsAccountBox" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">
-            <span id="settingsAccountText" style="color:var(--text-2);">Not signed in (using local storage)</span>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="btn solid" id="settingsLoginBtn">Sign In / Sign Up</button>
-              <button type="button" class="btn danger" id="settingsLogoutBtn" style="display:none;">Log Out</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <h3>Network &amp; Proxy</h3>
-          <div class="field">
-            <label for="transportSelect">Transport</label>
-            <select id="transportSelect">
-              <option value="epoxy">Epoxy (Rust WASM)</option>
-              <option value="libcurl">Libcurl (HTTP/2)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="wispInput">Wisp Relay URL</label>
-            <input class="mono" id="wispInput" type="text" />
-            <div class="presets">
-              <button type="button" class="btn preset-btn" data-wisp="wss://rust-wisp-production.up.railway.app/">Rust Wisp (Fastest)</button>
-              <button type="button" class="btn preset-btn" data-wisp="wss://wisp-server-production-904d33b2.up.railway.app/wisp/">Node Wisp</button>
-              <button type="button" class="btn preset-btn" data-wisp="wss://wisp.mercurywork.shop/">Mercury Public</button>
-            </div>
-          </div>
-          <div class="field">
-            <label for="searchSelect">Search Engine</label>
-            <select id="searchSelect">
-              <option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option>
-              <option value="https://www.google.com/search?q=%s">Google</option>
-              <option value="https://search.brave.com/search?q=%s">Brave</option>
-            </select>
-          </div>
-          <div><button type="button" class="btn solid" id="saveSettingsBtn">Save Network</button></div>
-        </div>
-
-        <div class="settings-section">
-          <h3>SteamOS Wallpaper</h3>
-          <div class="wp-grid">
-            <button class="wp-swatch active" data-wp="wp-steamos" style="background:linear-gradient(155deg,#162233,#0e141b);" title="SteamOS Blue"></button>
-            <button class="wp-swatch" data-wp="wp-obsidian" style="background:#0b0e13;" title="Obsidian"></button>
-            <button class="wp-swatch" data-wp="wp-forest" style="background:linear-gradient(150deg,#10201d,#0a1210);" title="Pine"></button>
-            <button class="wp-swatch" data-wp="wp-dusk" style="background:linear-gradient(155deg,#1e1628,#0e1018);" title="Dusk"></button>
-            <button class="wp-swatch" data-wp="wp-midnight" style="background:linear-gradient(150deg,#10192b,#090d16);" title="Midnight"></button>
-          </div>
-          <div class="field">
-            <label for="customWpInput">Custom Wallpaper URL</label>
-            <div style="display:flex;gap:6px;">
-              <input class="mono" id="customWpInput" type="text" placeholder="https://..." style="flex:1;" />
-              <button type="button" class="btn" id="applyWpBtn">Apply</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <h3>Tab Disguise</h3>
-          <div class="field">
-            <label for="cloakTitleInput">Browser Tab Title</label>
-            <div style="display:flex;gap:6px;">
-              <input id="cloakTitleInput" type="text" placeholder="English & Math Learning" style="flex:1;" />
-              <button type="button" class="btn" id="applyCloakBtn">Set</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- SUGGESTIONS -->
     <div id="tpl-suggestions" style="display:flex;flex-direction:column;flex:1;min-height:0;">
       <div class="sub-header">
@@ -1251,6 +1435,139 @@
         <button type="submit" class="btn solid" id="submitSuggForm">Submit Idea</button>
       </div>
     </form>
+  </div>
+
+  <!-- Frosted-glass Slide-over Settings Drawer -->
+  <div class="settings-drawer-backdrop" id="settingsDrawerBackdrop">
+    <div class="settings-drawer" id="settingsDrawer">
+      <div class="sd-header">
+        <h2>Settings</h2>
+        <button type="button" class="btn ghost icon-only" id="closeSettingsBtn" title="Close">&times;</button>
+      </div>
+      <div class="settings-wrap">
+        <div class="settings-section">
+          <h3>StudyDesk Account</h3>
+          <div id="settingsAccountBox" style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">
+            <span id="settingsAccountText" style="color:var(--text-2);">Not signed in (using local storage)</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn solid" id="settingsLoginBtn">Sign In / Sign Up</button>
+              <button type="button" class="btn danger" id="settingsLogoutBtn" style="display:none;">Log Out</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Network &amp; Proxy</h3>
+          <div class="field">
+            <label for="transportSelect">Transport</label>
+            <select id="transportSelect">
+              <option value="epoxy">Epoxy (Rust WASM)</option>
+              <option value="libcurl">Libcurl (HTTP/2)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="wispInput">Wisp Relay URL</label>
+            <input class="mono" id="wispInput" type="text" />
+            <div class="presets">
+              <button type="button" class="preset-btn" data-wisp="wss://rust-wisp-production.up.railway.app/">Rust Wisp (Fastest)</button>
+              <button type="button" class="preset-btn" data-wisp="wss://wisp-server-production-904d33b2.up.railway.app/wisp/">Node Wisp</button>
+              <button type="button" class="preset-btn" data-wisp="wss://wisp.mercurywork.shop/">Mercury Public</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="searchSelect">Search Engine</label>
+            <select id="searchSelect">
+              <option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option>
+              <option value="https://www.google.com/search?q=%s">Google</option>
+              <option value="https://search.brave.com/search?q=%s">Brave</option>
+            </select>
+          </div>
+          <div><button type="button" class="btn solid" id="saveSettingsBtn">Save Network</button></div>
+        </div>
+
+        <div class="settings-section">
+          <h3>SteamOS Wallpaper</h3>
+          <div class="wp-grid">
+            <button class="wp-swatch active" data-wp="wp-steamos" style="background:linear-gradient(155deg,#162233,#0e141b);" title="SteamOS Blue"></button>
+            <button class="wp-swatch" data-wp="wp-obsidian" style="background:#0b0e13;" title="Obsidian"></button>
+            <button class="wp-swatch" data-wp="wp-forest" style="background:linear-gradient(150deg,#10201d,#0a1210);" title="Pine"></button>
+            <button class="wp-swatch" data-wp="wp-dusk" style="background:linear-gradient(155deg,#1e1628,#0e1018);" title="Dusk"></button>
+            <button class="wp-swatch" data-wp="wp-midnight" style="background:linear-gradient(150deg,#10192b,#090d16);" title="Midnight"></button>
+          </div>
+          <div class="field">
+            <label for="customWpInput">Custom Wallpaper URL</label>
+            <div style="display:flex;gap:6px;">
+              <input class="mono" id="customWpInput" type="text" placeholder="https://..." style="flex:1;" />
+              <button type="button" class="btn" id="applyWpBtn">Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Tab Disguise</h3>
+          <div class="field">
+            <label for="cloakTitleInput">Browser Tab Title</label>
+            <div style="display:flex;gap:6px;">
+              <input id="cloakTitleInput" type="text" placeholder="English &amp; Math Learning" style="flex:1;" />
+              <button type="button" class="btn" id="applyCloakBtn">Set</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Tab Cloaking Presets</h3>
+          <div class="preset-cloaks">
+            <button type="button" class="btn cloak-preset-btn" data-preset="drive">Google Drive</button>
+            <button type="button" class="btn cloak-preset-btn" data-preset="docs">Google Docs</button>
+            <button type="button" class="btn cloak-preset-btn" data-preset="classroom">Google Classroom</button>
+            <button type="button" class="btn cloak-preset-btn" data-preset="canvas">Canvas LMS</button>
+            <button type="button" class="btn cloak-preset-btn" data-preset="khan">Khan Academy</button>
+            <button type="button" class="btn cloak-preset-btn" data-preset="default">Default</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Theme Accent</h3>
+          <div class="field">
+            <label>Accent Color</label>
+            <div class="theme-palettes">
+              <button type="button" class="theme-swatch" data-color="#3b82f6" style="background:#3b82f6;" title="Electric Blue"></button>
+              <button type="button" class="theme-swatch" data-color="#6366f1" style="background:#6366f1;" title="Indigo"></button>
+              <button type="button" class="theme-swatch" data-color="#8b5cf6" style="background:#8b5cf6;" title="Violet"></button>
+              <button type="button" class="theme-swatch" data-color="#10b981" style="background:#10b981;" title="Emerald"></button>
+              <button type="button" class="theme-swatch" data-color="#f59e0b" style="background:#f59e0b;" title="Amber"></button>
+              <button type="button" class="theme-swatch" data-color="#f43f5e" style="background:#f43f5e;" title="Rose"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Panic Key</h3>
+          <div class="field">
+            <label>Quick Redirect on Panic</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="checkbox" id="panicKeyToggle" />
+              <span style="font-size:12.5px;color:var(--text-2);">Enable panic redirect</span>
+            </div>
+          </div>
+          <div id="panicRedirectField" style="display:none;flex-direction:column;gap:8px;">
+            <div class="field">
+              <label for="panicKeySelect">Trigger Key</label>
+              <select id="panicKeySelect">
+                <option value="`">Backtick (` / ~)</option>
+                <option value="F9">F9</option>
+                <option value="Shift+Escape">Shift + Esc</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="panicUrlInput">Redirect URL</label>
+              <input class="mono" id="panicUrlInput" type="text" placeholder="https://classroom.google.com" />
+            </div>
+          </div>
+          <div><button type="button" class="btn" id="panicSaveBtn">Save Panic Key</button></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Core Scripts -->
@@ -1831,6 +2148,10 @@
     }
 
     function openApp(id, opts = {}) {
+      if (id === "settings") {
+        openSettingsDrawer();
+        return;
+      }
       const builtin = BUILTIN_APPS.find((a) => a.id === id);
       const custom = !builtin ? customApps.find((a) => a.id === id) : null;
       const meta = builtin || custom;
@@ -2294,6 +2615,12 @@
         deskSearchInput.focus();
         return;
       }
+      // Cmd/Ctrl + K to focus desktop search
+      if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        deskSearchInput.focus();
+        return;
+      }
       // Esc to close modals
       if (e.key === "Escape") {
         if (closeActiveModal()) {
@@ -2427,6 +2754,7 @@
       const tab = { id, title: "New Tab", url: "", iframe, frame: controller ? controller.createFrame(iframe) : null };
       iframe.addEventListener("load", () => {
         if (!tab.url || !tab.frame) return;
+        finishProgress();
         const u = decodeFrameUrl(tab); tab.url = u;
         try { tab.title = iframe.contentDocument?.title || new URL(u).hostname; } catch {}
         if (tab.id === activeTabId && document.activeElement !== addressInput) addressInput.value = tab.url;
@@ -2457,6 +2785,7 @@
       tab.iframe.classList.add("active");
       addressInput.value = target;
       renderTabs();
+      startProgress();
       tab.frame.go(target);
     }
     document.getElementById("addressForm").addEventListener("submit", (e) => { e.preventDefault(); navigateTab(getActiveTab(), addressInput.value); });
@@ -2467,6 +2796,147 @@
     document.getElementById("fwdBtn").addEventListener("click", () => getActiveTab().frame?.forward());
     document.getElementById("reloadBtn").addEventListener("click", () => getActiveTab().frame?.reload());
     document.getElementById("homeBtn").addEventListener("click", () => { const t = getActiveTab(); t.url = ""; t.title = "New Tab"; t.iframe.src = "about:blank"; selectTab(t.id); });
+
+    // ===== Collapsible Browser Bar (100% Fullscreen Mode) =====
+    const tplBrowser = document.getElementById("tpl-browser");
+    const toggleBarBtn = document.getElementById("toggleBarBtn");
+    const restoreBarPill = document.getElementById("restoreBarPill");
+    function setBrowserBarHidden(hidden) {
+      tplBrowser.classList.toggle("browser-bar-hidden", hidden);
+    }
+    toggleBarBtn.addEventListener("click", () => setBrowserBarHidden(true));
+    restoreBarPill.addEventListener("click", () => setBrowserBarHidden(false));
+
+    // ===== Browser Progress Bar =====
+    const progressBar = document.getElementById("browserProgressBar");
+    progressBar.classList.add("hidden");
+    let progressTimeout = null;
+    let progressFallback = null;
+    function setProgress(width, isVisible) {
+      if (progressTimeout) clearTimeout(progressTimeout);
+      progressBar.style.width = width + "%";
+      progressBar.classList.toggle("hidden", !isVisible);
+      progressBar.classList.toggle("indeterminate", isVisible && width < 100);
+    }
+    function startProgress() {
+      if (progressFallback) clearTimeout(progressFallback);
+      setProgress(35, true);
+      progressFallback = setTimeout(() => finishProgress(), 6000);
+    }
+    function finishProgress() {
+      if (progressFallback) clearTimeout(progressFallback);
+      setProgress(100, true);
+      progressTimeout = setTimeout(() => { setProgress(0, false); }, 320);
+    }
+
+    // ===== Settings Drawer =====
+    const settingsDrawer = document.getElementById("settingsDrawer");
+    const settingsDrawerBackdrop = document.getElementById("settingsDrawerBackdrop");
+    function openSettingsDrawer() {
+      settingsDrawer.classList.add("open");
+      settingsDrawerBackdrop.classList.add("open");
+    }
+    function closeSettingsDrawer() {
+      settingsDrawer.classList.remove("open");
+      settingsDrawerBackdrop.classList.remove("open");
+    }
+    document.getElementById("topSettingsBtn").addEventListener("click", openSettingsDrawer);
+    document.getElementById("closeSettingsBtn").addEventListener("click", closeSettingsDrawer);
+    settingsDrawerBackdrop.addEventListener("click", (e) => {
+      if (e.target === settingsDrawerBackdrop) closeSettingsDrawer();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && settingsDrawer.classList.contains("open")) {
+        closeSettingsDrawer();
+      }
+    });
+
+    // ===== Accent Color Theme =====
+    let currentAccent = localStorage.getItem("studydesk_accent") || "#3b82f6";
+    function applyAccent(color) {
+      currentAccent = color || "#3b82f6";
+      document.documentElement.style.setProperty("--accent", currentAccent);
+      document.documentElement.style.setProperty("--steam", currentAccent);
+      try { localStorage.setItem("studydesk_accent", currentAccent); } catch {}
+      document.querySelectorAll(".theme-swatch").forEach((s) => s.classList.toggle("active", s.dataset.color === currentAccent));
+    }
+    document.querySelectorAll(".theme-swatch").forEach((sw) => {
+      sw.addEventListener("click", () => applyAccent(sw.dataset.color));
+    });
+    applyAccent(currentAccent);
+
+    // ===== Panic Key =====
+    let panicEnabled = localStorage.getItem("studydesk_panic_enabled") === "true";
+    let panicKey = localStorage.getItem("studydesk_panic_key") || "`";
+    let panicUrl = localStorage.getItem("studydesk_panic_url") || "https://classroom.google.com";
+    const panicToggleEl = document.getElementById("panicKeyToggle");
+    const panicFieldEl = document.getElementById("panicRedirectField");
+    const panicKeySel = document.getElementById("panicKeySelect");
+    const panicUrlEl = document.getElementById("panicUrlInput");
+    panicToggleEl.checked = panicEnabled;
+    panicFieldEl.style.display = panicEnabled ? "flex" : "none";
+    panicKeySel.value = panicKey;
+    panicUrlEl.value = panicUrl;
+    panicToggleEl.addEventListener("change", () => {
+      panicEnabled = panicToggleEl.checked;
+      try { localStorage.setItem("studydesk_panic_enabled", String(panicEnabled)); } catch {}
+      panicFieldEl.style.display = panicEnabled ? "flex" : "none";
+    });
+    document.getElementById("panicSaveBtn").addEventListener("click", (e) => {
+      panicKey = panicKeySel.value || "`";
+      let u = panicUrlEl.value.trim() || "https://classroom.google.com";
+      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      panicUrl = u;
+      panicUrlEl.value = panicUrl;
+      try {
+        localStorage.setItem("studydesk_panic_key", panicKey);
+        localStorage.setItem("studydesk_panic_url", panicUrl);
+      } catch {}
+      e.target.textContent = "Saved";
+      setTimeout(() => { e.target.textContent = "Save Panic Key"; }, 1200);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!panicEnabled || e.repeat) return;
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.isContentEditable)) return;
+      const hit = (panicKey === "Shift+Escape") ? (e.shiftKey && e.key === "Escape") : (e.key === panicKey);
+      if (hit) {
+        e.preventDefault();
+        window.location.replace(panicUrl);
+      }
+    });
+
+    // ===== Tab Cloaking Presets (Title + Favicon) =====
+    function setFavicon(href) {
+      let link = document.querySelector("link[rel~='icon']");
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = "icon";
+        document.head.appendChild(link);
+      }
+      link.href = href || "";
+    }
+    const cloakPresets = {
+      drive: { title: "My Drive - Google Drive", icon: "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png" },
+      docs: { title: "Untitled document - Google Docs", icon: "https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" },
+      classroom: { title: "Home - Google Classroom", icon: "https://ssl.gstatic.com/classroom/favicon.png" },
+      canvas: { title: "Dashboard - Canvas", icon: "https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico" },
+      khan: { title: "Dashboard | Khan Academy", icon: "https://cdn.kastatic.org/images/favicon.ico" },
+      default: { title: "English & Math Learning", icon: "" },
+    };
+    document.querySelectorAll(".cloak-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = cloakPresets[btn.dataset.preset];
+        if (!p) return;
+        document.getElementById("cloakTitleInput").value = p.title;
+        deskPrefs.title = p.title;
+        deskPrefs.favicon = p.icon;
+        setFavicon(p.icon);
+        applyDeskPrefs();
+        syncAccountData();
+      });
+    });
+    if (deskPrefs.favicon) setFavicon(deskPrefs.favicon);
 
     // ===== Minecraft & Geometry Dash =====
     let mcLoaded = false, mcUseProxy = false, mcScramFrame = null;
@@ -2900,7 +3370,7 @@
     searchSelect.value = settings.searchEngine;
     customWpInput.value = deskPrefs.customWp || "";
     cloakTitleInput.value = deskPrefs.title || "";
-    document.querySelectorAll(".preset-btn").forEach((b) => b.addEventListener("click", () => { wispInput.value = b.dataset.wisp; }));
+    document.querySelectorAll("[data-wisp]").forEach((b) => b.addEventListener("click", () => { wispInput.value = b.dataset.wisp; }));
     document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
       settings = { transport: transportSelect.value, wispUrl: wispInput.value.trim() || defaultWisp, searchEngine: searchSelect.value };
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch {}
