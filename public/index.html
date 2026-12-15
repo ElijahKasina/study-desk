@@ -6,23 +6,23 @@
   <title>English &amp; Math Learning</title>
   <style>
     :root {
-      --bg: #0e141b;
-      --bg-2: #141c26;
-      --surface: #171f2b;
-      --surface-2: #1f2a3a;
-      --surface-3: #28364a;
-      --border: #263345;
-      --border-strong: #374a63;
+      --bg: #0b0f15;
+      --bg-2: #111722;
+      --surface: #141c27;
+      --surface-2: #1b2534;
+      --surface-3: #243246;
+      --border: #1f2b3c;
+      --border-strong: #2f425a;
       --steam: #1a9fff;
       --steam-hover: #38b0ff;
-      --text: #eef2f7;
-      --text-2: #9fb0c7;
-      --text-3: #6b7d96;
+      --text: #eef3f9;
+      --text-2: #9eb0c7;
+      --text-3: #687a93;
       --ok: #22c55e;
       --warn: #eab308;
       --err: #ef4444;
       --topbar-h: 42px;
-      --dock-h: 52px;
+      --dock-h: 54px;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
@@ -173,22 +173,27 @@
       padding: 28px 32px;
       z-index: 1;
     }
-    .desk-search-bar {
-      max-width: 520px;
+    .desk-search-wrap {
+      position: relative;
+      max-width: 560px;
       width: 100%;
-      margin: 0 auto 24px;
+      margin: 6px auto 28px;
+    }
+    .desk-search-bar {
+      width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
-      height: 44px;
+      height: 46px;
       padding: 0 14px;
-      border-radius: 8px;
-      background: #0b1017;
-      border: 1px solid var(--border);
-      transition: border-color 0.15s;
+      border-radius: 10px;
+      background: #0d131c;
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.14s, background 0.14s;
     }
-    .desk-search-bar:focus-within { border-color: var(--steam); }
-    .desk-search-bar svg { width: 18px; height: 18px; color: var(--text-3); flex-shrink: 0; }
+    .desk-search-bar:focus-within { border-color: var(--steam); background: #0f1621; }
+    .desk-search-bar svg { width: 17px; height: 17px; color: var(--text-3); flex-shrink: 0; }
     .desk-search-bar input {
       flex: 1;
       border: none;
@@ -199,16 +204,29 @@
       min-width: 0;
     }
     .desk-search-bar input::placeholder { color: var(--text-3); }
+    .desk-search-kbd {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-3);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 2px 6px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .desk-search-bar:focus-within .desk-search-kbd,
+    .desk-search-bar.has-result .desk-search-kbd { display: none; }
     .desk-search-bar .clear-btn {
       display: none;
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border: none;
       background: transparent;
       color: var(--text-3);
       border-radius: 5px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 500;
       flex-shrink: 0;
     }
@@ -218,46 +236,47 @@
     /* Live Search Suggestions */
     .desk-search-suggestions {
       position: absolute;
-      top: 100%;
+      top: calc(100% + 6px);
       left: 0;
       right: 0;
-      margin-top: 4px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      max-height: 240px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px rgba(0, 0, 0, 0.55);
+      max-height: 260px;
       overflow-y: auto;
+      padding: 4px;
       z-index: 100;
       display: none;
     }
     .desk-search-suggestions.open { display: block; }
     .desk-search-suggestion-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
       display: flex;
       align-items: center;
-      padding: 10px 12px;
+      padding: 9px 10px;
+      border-radius: 7px;
       cursor: pointer;
       gap: 10px;
     }
-    .desk-search-suggestion-item:hover { background: var(--surface-3); }
-    .desk-search-suggestion-item.active { background: var(--surface-3); }
-    .desk-search-suggestion-icon {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      opacity: 0.7;
-    }
+    .desk-search-suggestion-item:hover,
+    .desk-search-suggestion-item.active { background: var(--surface-2); }
     .desk-search-suggestion-name {
       flex: 1;
       font-size: 13px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .desk-search-suggestion-sub {
       font-size: 11px;
       color: var(--text-3);
-    }
-    .desk-search-suggestion-web {
-      color: var(--steam);
-      font-weight: 500;
+      flex-shrink: 0;
     }
     .desk-search-icon {
       display: inline-block;
@@ -308,19 +327,23 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      height: 132px;
+      height: 130px;
       padding: 14px 10px;
       border-radius: 10px;
       background: var(--surface);
       border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
       color: var(--text);
       cursor: pointer;
-      transition: transform 0.1s, border-color 0.1s, background 0.1s;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
     }
     .app-tile:hover {
       background: var(--surface-2);
       border-color: var(--steam);
       transform: translateY(-2px);
+    }
+    .app-tile:active {
+      transform: translateY(0) scale(0.985);
     }
     .app-tile.add-tile {
       background: rgba(23, 31, 43, 0.55);
@@ -601,6 +624,30 @@
     .pill { height: 24px; padding: 0 9px; border-radius: 5px; border: none; background: transparent; color: var(--text-3); font-size: 11.5px; font-weight: 500; cursor: pointer; }
     .pill:hover { color: var(--text); }
     .pill.active { background: var(--steam); color: #05131f; font-weight: 700; }
+    .spinning { animation: spin 1s linear infinite; display: inline-block; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* ===== Suggestions App ===== */
+    .sugg-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--bg-2); border: 1px solid var(--border); border-radius: 9px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); transition: border-color 0.12s; }
+    .sugg-row:hover { border-color: var(--border-strong); }
+    .sugg-content { flex: 1; min-width: 0; }
+    .sugg-header { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 5px; }
+    .sugg-title { font-size: 13.5px; font-weight: 600; color: var(--text); margin: 0; }
+    .sugg-cat { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 5px; background: var(--surface-2); color: var(--text-2); font-weight: 600; }
+    .sugg-desc { font-size: 12.5px; color: var(--text-2); margin: 0 0 6px 0; line-height: 1.45; word-break: break-word; }
+    .sugg-notes { font-size: 11.5px; color: #93c5fd; background: rgba(26, 159, 255, 0.08); border: 1px solid rgba(26, 159, 255, 0.22); border-radius: 6px; padding: 6px 9px; margin: 6px 0 4px 0; line-height: 1.4; }
+    .sugg-meta { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 11px; color: var(--text-3); }
+    .status-badge { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-3); white-space: nowrap; }
+    .status-badge.pending { color: #f5c518; border-color: rgba(245, 197, 24, 0.35); background: rgba(245, 197, 24, 0.08); }
+    .status-badge.building { color: #38b0ff; border-color: rgba(26, 159, 255, 0.4); background: rgba(26, 159, 255, 0.12); }
+    .status-badge.reviewing { color: #c4b5fd; border-color: rgba(180, 140, 255, 0.4); background: rgba(180, 140, 255, 0.12); }
+    .status-badge.shipped { color: #4ade80; border-color: rgba(61, 220, 132, 0.4); background: rgba(61, 220, 132, 0.1); }
+    .status-badge.declined { color: #fca5a5; border-color: rgba(255, 107, 107, 0.35); background: rgba(255, 107, 107, 0.08); }
+    .vote-btn { min-width: 42px; padding: 6px 6px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex-shrink: 0; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; transition: border-color 0.12s, color 0.12s, background 0.12s; }
+    .vote-btn:hover { border-color: var(--steam); color: var(--steam); }
+    .vote-btn svg { width: 13px; height: 13px; }
+    .vote-btn.upvoted { border-color: var(--steam); background: rgba(26, 159, 255, 0.14); color: var(--steam); }
+
     .scroll-body { flex: 1; overflow-y: auto; padding: 14px; }
     .count-line { font-size: 11.5px; color: var(--text-3); margin-bottom: 10px; }
     .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 10px; }
@@ -732,11 +779,13 @@
     .settings-section h3 { font-size: 11.5px; font-weight: 700; color: var(--steam); text-transform: uppercase; letter-spacing: 0.05em; }
     .field { display: flex; flex-direction: column; gap: 5px; }
     .field label { font-size: 12px; color: var(--text-2); }
-    .field input, .field select {
-      height: 34px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 12.5px; outline: none;
+    .field input, .field select, .field textarea {
+      padding: 0 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 12.5px; outline: none; font-family: inherit;
     }
-    .field input:focus, .field select:focus { border-color: var(--steam); }
+    .field input, .field select { height: 34px; }
+    .field textarea { padding: 8px 10px; resize: vertical; min-height: 76px; line-height: 1.45; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--steam); }
     .field input.mono { font-family: var(--mono); }
     .presets { display: flex; flex-wrap: wrap; gap: 5px; }
     .wp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -791,16 +840,19 @@
 
     <!-- SteamOS Library / Desktop Shelf -->
     <main class="desk-stage" id="deskStage">
-      <form class="desk-search-bar" id="deskSearchForm" autocomplete="off" style="position: relative;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="deskSearchInput" type="text" placeholder="Search apps or web..." spellcheck="false" />
-        <button type="button" class="clear-btn" id="deskSearchClear" title="Clear">✕</button>
-      </form>
-      <div class="desk-search-suggestions" id="deskSearchSuggestions"></div>
+      <div class="desk-search-wrap">
+        <form class="desk-search-bar" id="deskSearchForm" autocomplete="off">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="deskSearchInput" type="text" placeholder="Search apps, enter a URL, or search the web..." spellcheck="false" />
+          <span class="desk-search-kbd">/</span>
+          <button type="button" class="clear-btn" id="deskSearchClear" title="Clear">&times;</button>
+        </form>
+        <div class="desk-search-suggestions" id="deskSearchSuggestions"></div>
+      </div>
       <div class="desk-greeting">
         <div>
-          <h1 id="greetingTitle">StudyDesk Library</h1>
-          <p id="greetingSub">Click any app to launch in a window — or add your own web apps.</p>
+          <h1 id="greetingTitle">Library</h1>
+          <p id="greetingSub">Launch an app, or press / to search anywhere.</p>
         </div>
       </div>
       <div class="app-shelf" id="appShelf"></div>
@@ -1137,6 +1189,68 @@
         </div>
       </div>
     </div>
+
+    <!-- SUGGESTIONS -->
+    <div id="tpl-suggestions" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <div class="sub-header">
+        <span style="font-size:12px;color:var(--text-2);">Ideas submitted here are built by Claude, reviewed &amp; bugfixed by Antigravity, then published live.</span>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+          <button type="button" class="btn icon-only" id="suggestionsRefreshBtn" title="Refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button type="button" class="btn solid" id="suggestionsToggleForm" title="New Suggestion">+ New Suggestion</button>
+        </div>
+      </div>
+      <div class="scroll-body">
+        <div id="suggestionsFilterBar" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;padding:2px 0;">
+          <button type="button" class="pill active" data-sugg-status="all">All</button>
+          <button type="button" class="pill" data-sugg-status="pending">Queued</button>
+          <button type="button" class="pill" data-sugg-status="building">Building</button>
+          <button type="button" class="pill" data-sugg-status="reviewing">Reviewing</button>
+          <button type="button" class="pill" data-sugg-status="shipped">Shipped</button>
+          <button type="button" class="pill" data-sugg-status="declined">Declined</button>
+        </div>
+        <div id="suggestionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="suggestionsLoading" style="justify-content:center;color:var(--text-3);padding:24px;display:none;">Loading suggestions...</div>
+        <div id="suggestionsEmpty" style="justify-content:center;color:var(--text-3);padding:28px;display:none;">No suggestions in this view yet. Click + New Suggestion to pitch an idea.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Suggestion Modal -->
+  <div class="modal-backdrop" id="suggestionsFormModal">
+    <form class="modal" id="suggestionsForm" style="max-width:430px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h2 style="font-size:15px;">New Suggestion</h2>
+        <button type="button" class="btn ghost icon-only" id="closeSuggForm">&times;</button>
+      </div>
+      <div class="field">
+        <label for="suggTitle">Title</label>
+        <input id="suggTitle" type="text" placeholder="e.g. Add a music player widget" required minlength="3" maxlength="90" />
+      </div>
+      <div class="field">
+        <label for="suggCategory">Category</label>
+        <select id="suggCategory">
+          <option value="feature">Feature Request</option>
+          <option value="ui">UI / Polish</option>
+          <option value="game">Game</option>
+          <option value="proxy">Proxy / Speed</option>
+          <option value="bug">Bug Report</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="suggDesc">Description</label>
+        <textarea id="suggDesc" rows="3" placeholder="Explain what you want Claude and Antigravity to build or fix..." required minlength="5" maxlength="800"></textarea>
+      </div>
+      <div class="err-msg" id="suggErr"></div>
+      <div style="font-size:11.5px;color:var(--text-3);line-height:1.4;">
+        Posted as your signed-in StudyDesk username (or Guest). Top-voted ideas get built first.
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" id="cancelSuggForm">Cancel</button>
+        <button type="submit" class="btn solid" id="submitSuggForm">Submit Idea</button>
+      </div>
+    </form>
   </div>
 
   <!-- Core Scripts -->
@@ -1171,6 +1285,7 @@
       games: `<svg viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="#1b2838"/><circle cx="24" cy="24" r="14" fill="none" stroke="#1a9fff" stroke-width="3"/><circle cx="29" cy="19" r="4" fill="#1a9fff"/><circle cx="18" cy="28" r="3" fill="#fff"/><line x1="19" y1="27" x2="27" y2="21" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
       links: `<svg viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="#162333"/><path d="M20 28a7 7 0 0 0 10 0l4-4a7 7 0 0 0-10-10l-2 2" fill="none" stroke="#1a9fff" stroke-width="3.2" stroke-linecap="round"/><path d="M28 20a7 7 0 0 0-10 0l-4 4a7 7 0 0 0 10 10l2-2" fill="none" stroke="#93c5fd" stroke-width="3.2" stroke-linecap="round"/></svg>`,
       settings: `<svg viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="#1e293b"/><circle cx="24" cy="24" r="5" fill="none" stroke="#cbd5e1" stroke-width="3"/><path d="M24 12v3m0 18v3M12 24h3m18 0h3m-3.5-8.5-2.1 2.1m-10.8 10.8-2.1 2.1m15 0-2.1-2.1M17.6 17.6l-2.1-2.1" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/></svg>`,
+      suggestions: `<svg viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="#152232"/><path d="M24 12a9 9 0 0 0-5.4 16.2c.8.6 1.4 1.6 1.4 2.6V32h8v-1.2c0-1 .6-2 1.4-2.6A9 9 0 0 0 24 12z" fill="none" stroke="#1a9fff" stroke-width="2.6" stroke-linejoin="round"/><line x1="20" y1="36" x2="28" y2="36" stroke="#93c5fd" stroke-width="2.6" stroke-linecap="round"/></svg>`,
     };
 
     const BUILTIN_APPS = [
@@ -1182,6 +1297,7 @@
       { id: "chat", title: "Chat", sub: "Live Channels", w: 900, h: 610, max: false },
       { id: "links", title: "Links", sub: "175 Mirrors", w: 780, h: 550, max: false },
       { id: "settings", title: "Settings", sub: "SteamOS", w: 580, h: 540, max: false },
+      { id: "suggestions", title: "Suggestions", sub: "Community", w: 860, h: 620, max: false },
     ];
 
     // ===== State =====
@@ -1199,6 +1315,211 @@
     try { customApps = JSON.parse(localStorage.getItem(CUSTOM_APPS_KEY) || "[]") || []; } catch {}
     let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || "";
     let currentUser = null;
+
+    // ===== Suggestions State =====
+    function getOrCreateVoterId() {
+      let voterId = localStorage.getItem("sd_voter_id");
+      if (!voterId) {
+        voterId = "v_" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        localStorage.setItem("sd_voter_id", voterId);
+      }
+      return voterId;
+    }
+    let voterId = getOrCreateVoterId();
+    let suggestionsData = [];
+    let suggestionsFilter = "all";
+    let suggestionsLoaded = false;
+
+    // ===== Suggestion Categories & Statuses =====
+    const SUGGESTION_CATEGORIES = ["feature", "ui", "game", "proxy", "bug"];
+    const SUGGESTION_STATUS_LABELS = {
+      pending: "Queued",
+      building: "In Progress",
+      reviewing: "Reviewing",
+      shipped: "Shipped",
+      declined: "Declined",
+    };
+
+    // ===== Suggestions API =====
+    async function loadSuggestions(force = false) {
+      const loadingEl = document.getElementById("suggestionsLoading");
+
+      if (force || !suggestionsLoaded) {
+        suggestionsLoaded = true;
+        loadingEl.style.display = "flex";
+
+        try {
+          const url = new URL(API_BASE + "/api/suggestions");
+          url.searchParams.set("voter", voterId);
+          const res = await fetch(url.toString());
+          const data = await res.json();
+          suggestionsData = Array.isArray(data.suggestions) ? data.suggestions : [];
+        } catch (e) {
+          suggestionsData = [];
+        }
+      }
+
+      const filterBtn = document.querySelector("#suggestionsFilterBar .pill.active");
+      suggestionsFilter = filterBtn?.dataset.suggStatus || "all";
+      renderSuggestionsFiltered();
+      loadingEl.style.display = "none";
+    }
+
+    async function fetchSuggestions(refresh = false) {
+      if (refresh || !suggestionsLoaded) {
+        await loadSuggestions(refresh);
+      } else {
+        renderSuggestionsFiltered();
+      }
+    }
+
+    function submitSuggestion(title, category, description) {
+      const form = document.getElementById("suggestionsForm");
+      const submitBtn = document.getElementById("submitSuggForm");
+      const errEl = document.getElementById("suggErr");
+      errEl.classList.remove("show");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      fetch(API_BASE + "/api/suggestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(authToken ? { Authorization: "Bearer " + authToken } : {}) },
+        body: JSON.stringify({ title, category, description, voterId, author: currentUser?.username || "Guest" }),
+      })
+        .then(async (r) => ({ ok: r.ok, data: await r.json().catch(() => ({})) }))
+        .then(({ ok, data }) => {
+          if (!ok || !data.suggestion) {
+            errEl.textContent = data.error || "Could not submit suggestion.";
+            errEl.classList.add("show");
+            return;
+          }
+          suggestionsData.unshift(data.suggestion);
+          renderSuggestionsFiltered();
+          form.reset();
+          document.getElementById("suggestionsFormModal").classList.remove("open");
+          activeModal = null;
+        })
+        .catch(() => {
+          errEl.textContent = "Network error submitting suggestion.";
+          errEl.classList.add("show");
+        })
+        .finally(() => {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Submit Idea";
+        });
+    }
+
+    async function toggleVote(id) {
+      try {
+        const res = await fetch(API_BASE + "/api/suggestions/" + id + "/vote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(authToken ? { Authorization: "Bearer " + authToken } : {}) },
+          body: JSON.stringify({ voterId }),
+        });
+        const data = await res.json();
+        const idx = suggestionsData.findIndex((s) => s.id === id);
+        if (idx >= 0) suggestionsData[idx] = data.suggestion;
+        renderSuggestionsFiltered();
+      } catch (e) {
+        console.error("Vote error:", e);
+      }
+    }
+
+    // Re-render with the active status filter applied + empty-state toggle
+    function renderSuggestionsFiltered() {
+      const displayData = suggestionsFilter !== "all"
+        ? suggestionsData.filter((s) => s.status === suggestionsFilter)
+        : suggestionsData;
+      renderSuggestionsList(displayData);
+      document.getElementById("suggestionsEmpty").style.display = displayData.length === 0 ? "flex" : "none";
+    }
+
+    function renderSuggestionsList(displayData) {
+      const listEl = document.getElementById("suggestionsList");
+      listEl.innerHTML = "";
+
+      if (!displayData || displayData.length === 0) return;
+
+      const frag = document.createDocumentFragment();
+      for (const s of displayData) {
+        const row = document.createElement("div");
+        row.className = "sugg-row";
+        const upvoted = s.voted;
+
+        const statusLabel = SUGGESTION_STATUS_LABELS[s.status] || "Queued";
+        const statusClass = "status-badge " + (s.status || "pending");
+
+        row.innerHTML = `
+          <button type="button" class="vote-btn ${upvoted ? "upvoted" : ""}" data-id="${escapeHtml(s.id)}" title="${upvoted ? "Remove upvote" : "Upvote"}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            <span>${s.votes || 0}</span>
+          </button>
+          <div class="sugg-content">
+            <div class="sugg-header">
+              <span class="sugg-title">${escapeHtml(s.title)}</span>
+              <span class="sugg-cat">${escapeHtml(s.category)}</span>
+              <span class="${statusClass}">${statusLabel}</span>
+            </div>
+            <p class="sugg-desc">${escapeHtml(s.description).replace(/\n/g, "<br>")}</p>
+            ${s.buildNotes ? `<p class="sugg-notes">${escapeHtml(s.buildNotes)}</p>` : ""}
+            <div class="sugg-meta">
+              <span>by ${currentUser && currentUser.username === s.author ? "<strong>" + escapeHtml(s.author) + "</strong>" : escapeHtml(s.author || "Guest")}</span>
+              <span>&middot;</span>
+              <span>${s.createdAt ? new Date(s.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""}</span>
+            </div>
+          </div>
+        `;
+
+        row.querySelector(".vote-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleVote(s.id);
+        });
+        frag.appendChild(row);
+      }
+      listEl.appendChild(frag);
+    }
+
+    // ===== Suggestions UI Event Listeners =====
+    document.querySelectorAll("#suggestionsFilterBar .pill").forEach((pill) => {
+      pill.addEventListener("click", function () {
+        document.querySelectorAll("#suggestionsFilterBar .pill").forEach((p) => p.classList.remove("active"));
+        this.classList.add("active");
+        suggestionsFilter = this.dataset.suggStatus || "all";
+        renderSuggestionsFiltered();
+      });
+    });
+
+    document.getElementById("suggestionsRefreshBtn").addEventListener("click", function () {
+      this.classList.add("spinning");
+      fetchSuggestions(true).finally(() => { this.classList.remove("spinning"); });
+    });
+    const suggestionsFormModal = document.getElementById("suggestionsFormModal");
+    document.getElementById("suggestionsToggleForm").addEventListener("click", () => {
+      suggestionsFormModal.classList.add("open");
+      activeModal = suggestionsFormModal;
+      document.getElementById("suggErr").classList.remove("show");
+      document.getElementById("suggestionsForm").reset();
+      document.getElementById("suggTitle").focus();
+    });
+
+    document.getElementById("closeSuggForm").addEventListener("click", () => {
+      suggestionsFormModal.classList.remove("open");
+      activeModal = null;
+    });
+    document.getElementById("cancelSuggForm").addEventListener("click", () => {
+      suggestionsFormModal.classList.remove("open");
+      activeModal = null;
+    });
+
+    document.getElementById("suggestionsForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("suggTitle").value.trim();
+      const category = document.getElementById("suggCategory").value;
+      const description = document.getElementById("suggDesc").value.trim();
+      if (title && description) {
+        submitSuggestion(title, category, description);
+      }
+    });
 
     // ===== Clock =====
     function updateClock() {
@@ -1481,6 +1802,8 @@
         }
       } else if (id === "chat") {
         connectChatWs();
+      } else if (id === "suggestions") {
+        fetchSuggestions();
       }
     }
 
@@ -1904,12 +2227,9 @@
                 openApp(itemData.id);
               }
             } else {
-              // No selection - execute with input value
+              // No item highlighted - use smart performSearch (URL -> Browser, App -> App, else Web search)
               const q = deskSearchInput.value.trim();
-              if (q) {
-                openApp("browser", { maximize: true });
-                navigateTab(getActiveTab(), q);
-              }
+              if (q) performSearch(q);
             }
             deskSearchInput.value = "";
             deskSearchForm.classList.remove("has-result");
@@ -1940,6 +2260,11 @@
       }
       if (authModal.classList.contains("open")) {
         authModal.classList.remove("open");
+        activeModal = null;
+        return true;
+      }
+      if (suggestionsFormModal.classList.contains("open")) {
+        suggestionsFormModal.classList.remove("open");
         activeModal = null;
         return true;
       }
