@@ -17,7 +17,7 @@ const PORT = process.env.PORT || 8080;
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-StudyDesk-Token");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-StudyDesk-Token, X-Admin-Key");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
@@ -36,6 +36,7 @@ let store = {
     homework: [],
     "off-topic": [],
   },
+  suggestions: [], // { id, title, description, category, author, votes, voters, status, buildNotes, createdAt, updatedAt, shippedAt }
 };
 
 function loadStore() {
@@ -44,6 +45,7 @@ function loadStore() {
       const parsed = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
       if (parsed && parsed.users) store.users = parsed.users;
       if (parsed && parsed.channels) store.channels = { ...store.channels, ...parsed.channels };
+      if (parsed && Array.isArray(parsed.suggestions)) store.suggestions = parsed.suggestions;
     }
   } catch (e) {
     console.error("Failed to load store:", e.message);
@@ -195,6 +197,139 @@ app.get("/api/mirrors", (req, res) => {
     return res.status(401).json({ error: "Sign up or log in to a StudyDesk account to view mirror links." });
   }
   res.json({ mirrors: cachedMirrors });
+});
+
+// ========== COMMUNITY SUGGESTIONS (CLAUDE -> ANTIGRAVITY PIPELINE) ==========
+const SUGGESTION_CATEGORIES = new Set(["feature", "ui", "game", "proxy", "bug"]);
+const SUGGESTION_STATUSES = new Set(["pending", "building", "reviewing", "shipped", "declined"]);
+const suggestionSubmitLog = new Map(); // ip -> timestamps[]
+
+function sanitizeSuggestionPublic(s, voterId) {
+  return {
+    id: s.id,
+    title: s.title,
+    description: s.description,
+    category: s.category,
+    author: s.author,
+    votes: s.votes || 1,
+    voted: Boolean(voterId && Array.isArray(s.voters) && s.voters.includes(voterId)),
+    status: s.status || "pending",
+    buildNotes: s.buildNotes || "",
+    createdAt: s.createdAt,
+    updatedAt: s.updatedAt || s.createdAt,
+    shippedAt: s.shippedAt || null,
+  };
+}
+
+app.get("/api/suggestions", (req, res) => {
+  const voterId = String(req.query.voter || "").trim().slice(0, 64);
+  const statusFilter = String(req.query.status || "").trim().toLowerCase();
+  let list = Array.isArray(store.suggestions) ? store.suggestions : [];
+  if (statusFilter && SUGGESTION_STATUSES.has(statusFilter)) {
+    list = list.filter((s) => s.status === statusFilter);
+  }
+  const order = { building: 0, reviewing: 1, pending: 2, shipped: 3, declined: 4 };
+  const sorted = [...list].sort((a, b) => {
+    const oa = order[a.status] ?? 5;
+    const ob = order[b.status] ?? 5;
+    if (oa !== ob) return oa - ob;
+    if ((b.votes || 0) !== (a.votes || 0)) return (b.votes || 0) - (a.votes || 0);
+    return (b.createdAt || 0) - (a.createdAt || 0);
+  });
+  res.json({ suggestions: sorted.map((s) => sanitizeSuggestionPublic(s, voterId)) });
+});
+
+app.post("/api/suggestions", express.json({ limit: "32kb" }), (req, res) => {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const now = Date.now();
+  const recent = (suggestionSubmitLog.get(ip) || []).filter((t) => now - t < 5 * 60 * 1000);
+  if (recent.length >= 6) {
+    return res.status(429).json({ error: "Too many suggestions submitted. Please wait a few minutes." });
+  }
+
+  const title = String(req.body?.title || "").trim().replace(/\s+/g, " ");
+  const description = String(req.body?.description || "").trim();
+  const rawCategory = String(req.body?.category || "feature").trim().toLowerCase();
+  const category = SUGGESTION_CATEGORIES.has(rawCategory) ? rawCategory : "feature";
+  const voterId = String(req.body?.voterId || "").trim().slice(0, 64);
+
+  if (title.length < 3 || title.length > 90) {
+    return res.status(400).json({ error: "Title must be 3-90 characters." });
+  }
+  if (description.length < 5 || description.length > 800) {
+    return res.status(400).json({ error: "Description must be 5-800 characters." });
+  }
+
+  const authUser = getAuthUser(req);
+  const rawAuthor = String(req.body?.author || "").trim().slice(0, 24);
+  const author = authUser ? authUser.username : (rawAuthor || "Guest");
+
+  const item = {
+    id: "sug_" + crypto.randomBytes(5).toString("hex"),
+    title,
+    description,
+    category,
+    author,
+    votes: 1,
+    voters: voterId ? [voterId] : [],
+    status: "pending",
+    buildNotes: "",
+    createdAt: now,
+    updatedAt: now,
+    shippedAt: null,
+  };
+
+  if (!Array.isArray(store.suggestions)) store.suggestions = [];
+  store.suggestions.unshift(item);
+  if (store.suggestions.length > 300) store.suggestions = store.suggestions.slice(0, 300);
+  recent.push(now);
+  suggestionSubmitLog.set(ip, recent);
+  scheduleSave();
+
+  res.status(201).json({ suggestion: sanitizeSuggestionPublic(item, voterId) });
+});
+
+app.post("/api/suggestions/:id/vote", express.json({ limit: "8kb" }), (req, res) => {
+  const id = String(req.params.id || "").trim();
+  const voterId = String(req.body?.voterId || "").trim().slice(0, 64) ||
+    String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "anon").split(",")[0].trim();
+  const item = (store.suggestions || []).find((s) => s.id === id);
+  if (!item) return res.status(404).json({ error: "Suggestion not found." });
+  if (!Array.isArray(item.voters)) item.voters = [];
+  const idx = item.voters.indexOf(voterId);
+  if (idx >= 0) {
+    item.voters.splice(idx, 1);
+    item.votes = Math.max(0, (item.votes || 1) - 1);
+  } else {
+    item.voters.push(voterId);
+    if (item.voters.length > 500) item.voters = item.voters.slice(-500);
+    item.votes = (item.votes || 0) + 1;
+  }
+  scheduleSave();
+  res.json({ suggestion: sanitizeSuggestionPublic(item, voterId) });
+});
+
+app.post("/api/suggestions/:id/status", express.json({ limit: "16kb" }), (req, res) => {
+  const adminKey = process.env.SUGGESTION_ADMIN_KEY;
+  const provided = String(req.headers["x-admin-key"] || "").trim();
+  if (!adminKey || !safeEqual(provided, adminKey)) {
+    return res.status(401).json({ error: "Unauthorized admin key." });
+  }
+  const id = String(req.params.id || "").trim();
+  const item = (store.suggestions || []).find((s) => s.id === id);
+  if (!item) return res.status(404).json({ error: "Suggestion not found." });
+
+  const status = String(req.body?.status || "").trim().toLowerCase();
+  if (status && SUGGESTION_STATUSES.has(status)) {
+    item.status = status;
+    if (status === "shipped") item.shippedAt = Date.now();
+  }
+  if (typeof req.body?.buildNotes === "string") {
+    item.buildNotes = req.body.buildNotes.trim().slice(0, 600);
+  }
+  item.updatedAt = Date.now();
+  scheduleSave();
+  res.json({ suggestion: sanitizeSuggestionPublic(item, "") });
 });
 
 // ========== NVIDIA NIM AI RELAY ==========
